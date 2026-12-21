@@ -10,6 +10,7 @@ import {
   resetAllProgress,
   saveState,
   setActiveUserId,
+  spendHintXP,
   toggleTheme
 } from '../src/lib/state.js';
 import {
@@ -436,5 +437,39 @@ describe('Supabase Sync & User-Scoped State', () => {
     expect(guarded.role).toBe('none');
     expect(guarded.verified).toBe(false);
     expect(guarded.reason).toBe('schema_update_required');
+  });
+
+  it('deducts XP on spendHintXP, syncs immediately to DB, and prevents stale cloud XP from reverting the deduction', async () => {
+    const initialCloud = stateToDbRow('uid-hint', { ...defaultState(), xp: 270 });
+    const mock = createMockSupabase({
+      session: { user: { id: 'uid-hint', email: 'n230308@rguktn.ac.in' } },
+      rpcHandler: async () => ({
+        data: { verified: true, profile: { id: 'uid-hint', student_id: 'N230308', is_verified: true } },
+        error: null
+      }),
+      progressRow: initialCloud
+    });
+    setSupabaseClientForTests(mock);
+
+    await hydrateAndStartCloudSync('uid-hint');
+    expect(loadState().xp).toBe(270);
+
+    // Spend 5 XP for Director's Note -> drops locally and flushes to DB immediately
+    const spent = spendHintXP(5);
+    expect(spent.ok).toBe(true);
+    expect(spent.state.xp).toBe(265);
+    expect(spent.state.stats.hintXpSpent).toBe(5);
+    await flushPendingCloudSync();
+    expect(mock.getStoredProgress().xp).toBe(265);
+
+    // Merging local spent state against stale remote 270 XP keeps 265 XP (does not revert!)
+    const staleRemote = dbRowToState(initialCloud);
+    const merged = mergeStates(loadState(), staleRemote);
+    expect(merged.xp).toBe(265);
+    expect(merged.stats.hintXpSpent).toBe(5);
+
+    // And stale local tab (270) merging with updated DB (265, hintXpSpent: 5) picks 265
+    const syncedFromOtherDevice = mergeStates({ ...defaultState(), xp: 270 }, dbRowToState(mock.getStoredProgress()));
+    expect(syncedFromOtherDevice.xp).toBe(265);
   });
 });

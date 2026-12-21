@@ -97,6 +97,7 @@ let itemIdx = 0;
 let reelsLeft = 3;
 let takesUsed = 0;
 let hintsUsed = 0;
+let activeHintHtml = '';
 
 function updateReelsUi() {
   const host = document.getElementById('html-reels');
@@ -159,6 +160,7 @@ function buildSceneDeck(sceneNum) {
 function advanceItem() {
   itemIdx++;
   hintsUsed = 0;
+  activeHintHtml = '';
   if (itemIdx >= sceneItems.length) {
     saveSceneProgress('html', currentSceneIdx, 0);
     delete sessionDecks[currentSceneIdx];
@@ -201,6 +203,8 @@ function loseReel(feedbackHost, message) {
       `;
       feedbackHost.querySelector('#html-retry-take')?.addEventListener('click', () => {
         reelsLeft = 3;
+        hintsUsed = 0;
+        activeHintHtml = '';
         updateReelsUi();
         renderCurrentItem();
       });
@@ -236,27 +240,47 @@ function finishScene() {
 }
 
 function renderHintControls(hintHost, getHintText, revealText = '') {
+  if (hintHost && activeHintHtml) {
+    hintHost.hidden = false;
+    hintHost.innerHTML = activeHintHtml;
+    hintHost.querySelector('#close-item-hint')?.addEventListener('click', () => {
+      activeHintHtml = '';
+      hintHost.hidden = true;
+    });
+  }
   const btn = document.getElementById('item-hint-btn');
   btn?.addEventListener('click', () => {
-    if (hintsUsed >= 3) return;
+    if (!hintHost) return;
+    if (hintsUsed >= 3) {
+      hintHost.hidden = false;
+      activeHintHtml = `<span>${escapeHtml("Director's Note: Maximum 3 hints used for this take (no extra XP charged).")}</span>`;
+      hintHost.innerHTML = activeHintHtml;
+      return;
+    }
     if (!spendHintXP(5).ok) {
       hintHost.hidden = false;
-      hintHost.textContent = "Director's Note: Need 5 XP for a hint (or click Reveal Answer).";
+      activeHintHtml = `<span>${escapeHtml("Director's Note: Need 5 XP for a hint (or click Reveal Answer).")}</span>`;
+      hintHost.innerHTML = activeHintHtml;
       return;
     }
     hintsUsed++;
     hintHost.hidden = false;
-    hintHost.textContent = getHintText(hintsUsed);
+    activeHintHtml = `<span><strong>Director's Note (-5 XP):</strong> ${escapeHtml(getHintText(hintsUsed))}</span>`;
+    hintHost.innerHTML = activeHintHtml;
   });
   document.getElementById('item-reveal-btn')?.addEventListener('click', () => {
     if (!hintHost) return;
     hintsUsed = 3;
     hintHost.hidden = false;
-    hintHost.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+    activeHintHtml = `<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
       <span><strong>Director's Cut (Answer):</strong> <code>${escapeHtml(revealText)}</code></span>
       <button type="button" class="btn" id="close-item-hint" style="min-height:34px;">Close</button>
     </div>`;
-    hintHost.querySelector('#close-item-hint')?.addEventListener('click', () => { hintHost.hidden = true; });
+    hintHost.innerHTML = activeHintHtml;
+    hintHost.querySelector('#close-item-hint')?.addEventListener('click', () => {
+      activeHintHtml = '';
+      hintHost.hidden = true;
+    });
   });
 }
 
@@ -741,6 +765,7 @@ function startScene(idx, { forceReset = false } = {}) {
   reelsLeft = 3;
   takesUsed = 0;
   hintsUsed = 0;
+  activeHintHtml = '';
   saveSceneProgress('html', currentSceneIdx, itemIdx);
   updateReelsUi();
   renderSceneStrip();

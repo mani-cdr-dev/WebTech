@@ -3,7 +3,34 @@ const LEGACY_STORAGE_KEY = 'webtworld.v1';
 const ACTIVE_USER_KEY = 'webtcinema.activeUser';
 const THEME_PREF_KEY = 'webtcinema.theme';
 const THEME_DIRTY_KEY = 'webtcinema.themeDirty';
+const XP_DIRTY_PREFIX = 'webtcinema.xpDirty';
 export const CURRENT_VERSION = 1;
+
+export function writeXpSpendDirty(dirty, userId = null) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const uid = userId || readActiveUserId() || 'guest';
+    const key = `${XP_DIRTY_PREFIX}:${uid}`;
+    if (dirty) localStorage.setItem(key, '1');
+    else localStorage.removeItem(key);
+  } catch {
+    // Ignore restricted storage
+  }
+}
+
+export function isXpSpendDirty(userId = null) {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    const uid = userId || readActiveUserId() || 'guest';
+    return localStorage.getItem(`${XP_DIRTY_PREFIX}:${uid}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function clearXpSpendDirty(userId = null) {
+  writeXpSpendDirty(false, userId);
+}
 
 export function readThemePref() {
   try {
@@ -81,7 +108,10 @@ export function clearUserLocalCache(userId) {
   const targetUid = userId || readActiveUserId();
   try {
     if (typeof localStorage !== 'undefined') {
-      if (targetUid) localStorage.removeItem(`${STORAGE_KEY}:${targetUid}`);
+      if (targetUid) {
+        localStorage.removeItem(`${STORAGE_KEY}:${targetUid}`);
+        localStorage.removeItem(`${XP_DIRTY_PREFIX}:${targetUid}`);
+      }
       localStorage.removeItem(ACTIVE_USER_KEY);
     }
   } catch {
@@ -164,7 +194,8 @@ export function defaultState() {
       eventsXp: 0,
       domXp: 0,
       coreXp: 0,
-      browserXp: 0
+      browserXp: 0,
+      hintXpSpent: 0
     },
     modules: {
       html: { unlockedScene: 0, currentScene: 0, currentItem: 0, sceneProgress: {}, stars: {} },
@@ -322,9 +353,18 @@ export function mergeStates(localRaw, remoteRaw) {
   mergedStats.scopeSolved = Math.max(mergedStats.scopeSolved, mergedModules.jsScope.solvedIds.length);
   mergedStats.functionsSolved = Math.max(mergedStats.functionsSolved, mergedModules.jsFunc.solvedIds.length);
 
+  const localSpent = Number(local.stats?.hintXpSpent) || 0;
+  const remoteSpent = Number(remote.stats?.hintXpSpent) || 0;
+  let mergedXp = Math.max(local.xp, remote.xp);
+  if (localSpent > remoteSpent) {
+    mergedXp = local.xp;
+  } else if (remoteSpent > localSpent) {
+    mergedXp = remote.xp;
+  }
+
   return {
     version: CURRENT_VERSION,
-    xp: Math.max(local.xp, remote.xp),
+    xp: mergedXp,
     streak,
     lastActiveDate,
     soundEnabled: remoteRaw.soundEnabled !== undefined ? remote.soundEnabled : local.soundEnabled,
@@ -394,7 +434,7 @@ export function replaceStateFromCloud(rawState) {
   return next;
 }
 
-export function saveState(state) {
+export function saveState(state, { immediateSync = false } = {}) {
   try {
     localStorage.setItem(getActiveStorageKey(), JSON.stringify(state));
   } catch {
@@ -403,7 +443,7 @@ export function saveState(state) {
   for (const fn of listeners) fn(state);
   if (syncHandler) {
     try {
-      syncHandler(state);
+      syncHandler(state, { immediate: immediateSync });
     } catch {
       // Cloud sync errors should not break local gameplay
     }
@@ -452,9 +492,16 @@ export function awardXP({ firstTake = false, usedHint = false, bonus = 0 } = {})
 
 export function spendHintXP(cost = 5) {
   const state = loadState();
-  if (state.xp < cost) return { ok: false, state };
-  state.xp -= cost;
-  saveState(state);
+  const amount = Math.max(0, Number(cost) || 0);
+  if (state.xp < amount) return { ok: false, state };
+  state.xp = Math.max(0, state.xp - amount);
+  state.stats = {
+    ...(state.stats || {}),
+    hintXpSpent: (Number(state.stats?.hintXpSpent) || 0) + amount
+  };
+  writeXpSpendDirty(true);
+  saveState(state, { immediateSync: true });
+  emitTelemetry({ kind: 'hint', cost: amount });
   return { ok: true, state };
 }
 

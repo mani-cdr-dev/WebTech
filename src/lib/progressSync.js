@@ -2,8 +2,10 @@ import { getSupabaseClient, getSupabaseConfig } from './supabase.js';
 import {
   clearGuestState,
   clearThemePrefDirty,
+  clearXpSpendDirty,
   hasMeaningfulProgress,
   isThemePrefDirty,
+  isXpSpendDirty,
   loadGuestState,
   loadState,
   mergeStates,
@@ -168,6 +170,7 @@ export function flushPendingCloudSync({ keepalive = false, forceFromLocal = fals
       if (!pendingState) {
         isDirty = false;
         clearThemePrefDirty();
+        clearXpSpendDirty(uid);
       }
       emitSyncStatus({ state: 'synced', error: null, lastSyncedAt: new Date().toISOString() });
       return { ok: true };
@@ -203,11 +206,16 @@ export function startCloudSync(userId, { preserveStatus = false } = {}) {
   if (!userId) return;
   activeSyncUserId = userId;
   bindLifecycleFlush();
-  unregisterSync = registerSyncHandler((nextState) => {
+  unregisterSync = registerSyncHandler((nextState, opts = {}) => {
     pendingState = nextState;
     isDirty = true;
     emitSyncStatus({ state: 'syncing', error: null });
     if (syncTimer) clearTimeout(syncTimer);
+    if (opts.immediate) {
+      syncTimer = null;
+      void flushPendingCloudSync({ keepalive: true });
+      return;
+    }
     syncTimer = setTimeout(() => {
       void flushPendingCloudSync();
     }, 150);
@@ -261,11 +269,19 @@ export async function hydrateAndStartCloudSync(userId) {
   }
 
   hydratedOk = true;
+  const hadDirtyXp = isXpSpendDirty(userId);
   const remoteSnapshot = remoteState ? JSON.stringify(remoteState) : null;
   const baseFinal = remoteState
-    ? (hasMeaningfulProgress(combinedLocal) ? mergeStates(combinedLocal, remoteState) : { ...remoteState })
+    ? (hasMeaningfulProgress(combinedLocal) || hadDirtyXp ? mergeStates(combinedLocal, remoteState) : { ...remoteState })
     : { ...combinedLocal };
   const finalState = migrateState(baseFinal);
+  if (hadDirtyXp && remoteState) {
+    const localSpent = Number(combinedLocal.stats?.hintXpSpent) || 0;
+    const remoteSpent = Number(remoteState.stats?.hintXpSpent) || 0;
+    if (localSpent >= remoteSpent) {
+      finalState.xp = combinedLocal.xp;
+    }
+  }
 
   if (isThemePrefDirty()) {
     const localPref = readThemePref();
@@ -297,8 +313,10 @@ export async function hydrateAndStartCloudSync(userId) {
       };
     }
     clearThemePrefDirty();
+    clearXpSpendDirty(userId);
   } else {
     clearThemePrefDirty();
+    clearXpSpendDirty(userId);
   }
 
   startCloudSync(userId);

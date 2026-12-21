@@ -190,6 +190,7 @@ function loseReel(fb, msg) {
       `;
       fb.querySelector('#css-retry-take')?.addEventListener('click', () => {
         reelsLeft = 3;
+        hintsUsed = 0;
         updateReelsUi();
         renderCurrentItem();
       });
@@ -224,7 +225,12 @@ function finishScene() {
 
 function renderHint(hintBox, fn, revealText = '') {
   document.getElementById('css-hint-btn')?.addEventListener('click', () => {
-    if (hintsUsed >= 3) return;
+    if (!hintBox) return;
+    if (hintsUsed >= 3) {
+      hintBox.hidden = false;
+      hintBox.textContent = "Director's Note: Maximum 3 hints used for this take (no extra XP charged).";
+      return;
+    }
     if (!spendHintXP(5).ok) {
       hintBox.hidden = false;
       hintBox.textContent = "Need 5 XP for a hint (or click Reveal Answer).";

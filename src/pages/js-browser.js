@@ -120,7 +120,11 @@ function renderPredictMode() {
 
   const hintBox = document.getElementById('br-hint-box');
   document.getElementById('br-hint').addEventListener('click', () => {
-    if (hintsUsed >= 3) return;
+    if (hintsUsed >= 3) {
+      hintBox.hidden = false;
+      hintBox.textContent = "Director's Note: Maximum 3 hints used for this challenge (no extra XP charged).";
+      return;
+    }
     if (!spendHintXP(5).ok) {
       hintBox.hidden = false;
       hintBox.textContent = "Need 5 XP for a hint (or click Reveal Answer).";

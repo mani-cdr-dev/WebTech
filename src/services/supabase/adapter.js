@@ -209,7 +209,7 @@ async function loadCoreSnapshot(supabase, classId = 'all', rangeDays = 60) {
     supabase.from('student_activity_days').select('*').gte('day', fromDay),
     supabase.from('tasks').select('*').order('task_date', { ascending: false }),
     supabase.from('task_completions').select('*'),
-    supabase.from('student_progress').select('user_id, xp, streak, last_active_date'),
+    supabase.from('student_progress').select('user_id, xp, streak, last_active_date, stats'),
     supabase.from('app_settings').select('*').eq('id', 1).maybeSingle()
   ]);
 
@@ -381,7 +381,9 @@ export const supabaseAdapter = {
               : 'Signed in';
 
           const attemptXp = atts.reduce((sum, a) => sum + Number(a.xpAwarded || 0), 0);
-          const totalXp = Math.max(attemptXp, Number(cloudProg?.xp || 0));
+          const totalXp = cloudProg && (Number(cloudProg.xp || 0) > 0 || Number(cloudProg.stats?.hintXpSpent || 0) > 0)
+            ? Number(cloudProg.xp || 0)
+            : attemptXp;
           const accuracy = computeAccuracy(atts);
           const streak = Math.max(computeStreak(acts, today), Number(cloudProg?.streak || 0));
 
@@ -1097,7 +1099,10 @@ export const supabaseAdapter = {
         const tasks = snap.tasks.filter((t) => t.published && (!t.classIds?.length || t.classIds.includes(stu.classId)));
         const cloudProg = stu.claimedBy ? snap.cloudProgressByUser.get(stu.claimedBy) : null;
 
-        const xp = Math.max(atts.reduce((s, a) => s + Number(a.xpAwarded || 0), 0), Number(cloudProg?.xp || 0));
+        const attemptXp = atts.reduce((s, a) => s + Number(a.xpAwarded || 0), 0);
+        const xp = cloudProg && (Number(cloudProg.xp || 0) > 0 || Number(cloudProg.stats?.hintXpSpent || 0) > 0)
+          ? Number(cloudProg.xp || 0)
+          : attemptXp;
         const solved = atts.filter((a) => a.correct);
         const hintsPerSolve = solved.length ? solved.reduce((s, a) => s + Number(a.hintsUsed || 0), 0) / solved.length : 0;
         const activeMinutes = Math.round((acts.reduce((s, d) => s + Number(d.activeSeconds || 0), 0) / 60) * 10) / 10;

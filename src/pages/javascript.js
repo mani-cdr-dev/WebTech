@@ -199,6 +199,7 @@ function renderPredictTake() {
     const box = document.getElementById('predict-hint-box');
     if (hintsUsed >= 3) {
       box.hidden = false;
+      box.textContent = "Director's Note: Maximum 3 hints used for this challenge (no extra XP charged).";
       return;
     }
     if (!spendHintXP(5).ok) {
