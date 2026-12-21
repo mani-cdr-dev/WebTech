@@ -5,7 +5,11 @@ let overrideClient = undefined;
 
 export function getSupabaseConfig() {
   // Static dot-access is required so Vite replaces VITE_* vars at build time.
-  const url = String(import.meta.env?.VITE_SUPABASE_URL || '').trim();
+  const rawUrl = String(import.meta.env?.VITE_SUPABASE_URL || '').trim();
+  // Strip accidental /rest/v1, /auth/v1, or trailing slashes if copied from API docs
+  const url = rawUrl
+    .replace(/\/+(rest|auth|storage|realtime)\/v1(?:\/.*)?$/i, '')
+    .replace(/\/+$/, '');
   const anonKey = String(import.meta.env?.VITE_SUPABASE_ANON_KEY || '').trim();
   return { url, anonKey };
 }
