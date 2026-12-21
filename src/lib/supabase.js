@@ -3,17 +3,10 @@ import { createClient } from '@supabase/supabase-js';
 let clientInstance = null;
 let overrideClient = undefined;
 
-function readEnv(key) {
-  try {
-    return import.meta?.env?.[key] || '';
-  } catch {
-    return '';
-  }
-}
-
 export function getSupabaseConfig() {
-  const url = String(readEnv('VITE_SUPABASE_URL')).trim();
-  const anonKey = String(readEnv('VITE_SUPABASE_ANON_KEY')).trim();
+  // Static dot-access is required so Vite replaces VITE_* vars at build time.
+  const url = String(import.meta.env?.VITE_SUPABASE_URL || '').trim();
+  const anonKey = String(import.meta.env?.VITE_SUPABASE_ANON_KEY || '').trim();
   return { url, anonKey };
 }
 

@@ -104,7 +104,7 @@ function renderGateContent(dlg, st) {
       <span class="badge-chip warn">SUPABASE SETUP REQUIRED</span>
       <h2 id="auth-gate-title" class="title-card" style="margin:0.5rem 0;font-size:1.75rem;">Configure Supabase Backend</h2>
       <p class="muted" style="margin-top:0;">
-        Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to <code>.env.local</code>, run <code>supabase/schema.sql</code> and <code>supabase/seed_students.sql</code> in Supabase SQL Editor, and enable Google OAuth.
+        Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (in <code>.env.local</code> locally, or in Render Environment Variables followed by a rebuild), run <code>supabase/schema.sql</code> and <code>supabase/seed_students.sql</code> in Supabase SQL Editor, and enable Google OAuth.
       </p>
       <p class="muted" style="font-size:0.86rem;margin-bottom:0;">
         See <code>supabase/README.md</code> for the complete step-by-step setup guide.
