@@ -203,6 +203,25 @@ function renderGateContent(dlg, st) {
   input?.focus();
 }
 
+const CACHED_BADGE_KEY = 'webtcinema.cachedBadge';
+
+function readCachedBadge() {
+  try {
+    return localStorage.getItem(CACHED_BADGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function writeCachedBadge(label) {
+  try {
+    if (label) localStorage.setItem(CACHED_BADGE_KEY, String(label));
+    else localStorage.removeItem(CACHED_BADGE_KEY);
+  } catch {
+    // Ignore restricted storage
+  }
+}
+
 export function mountAuthGate(pageId) {
   let sawLockedState = false;
   let lastEnteredStudentId = '';
@@ -213,6 +232,15 @@ export function mountAuthGate(pageId) {
     if (!st.configured) {
       authBtn.textContent = 'Setup DB';
       authBtn.title = 'Supabase configuration needed';
+    } else if (st.loading) {
+      const cached = readCachedBadge();
+      if (cached) {
+        authBtn.textContent = `🎓 ${cached}`;
+        authBtn.title = 'Syncing session...';
+      } else {
+        authBtn.textContent = 'Sign In';
+        authBtn.title = 'Checking session...';
+      }
     } else if (st.verified && st.profile) {
       const label = st.profile.student_id || st.user?.email || 'Student';
       if (sync.state === 'error') {
@@ -240,7 +268,7 @@ export function mountAuthGate(pageId) {
     const st = getAuthState();
     if (st.verified && st.user) {
       openAccountDialog();
-    } else {
+    } else if (!st.loading) {
       const dlg = ensureGateDialog();
       renderGateContent(dlg, st);
       openDialog(dlg);
@@ -251,7 +279,15 @@ export function mountAuthGate(pageId) {
     updateAuthButton(st);
     const dlg = ensureGateDialog();
 
+    if (st.loading) {
+      // Never flash the "Checking Studio Pass..." modal while background session check runs
+      closeDialog(dlg);
+      setMainLocked(!readCachedBadge());
+      return;
+    }
+
     if (st.verified) {
+      writeCachedBadge(st.profile?.student_id || st.user?.email || 'Student');
       setMainLocked(false);
       closeDialog(dlg);
       if (sawLockedState && st.hydratedChanged && pageId !== 'index') {
@@ -262,9 +298,8 @@ export function mountAuthGate(pageId) {
       return;
     }
 
-    if (!st.loading) {
-      sawLockedState = true;
-    }
+    writeCachedBadge('');
+    sawLockedState = true;
     setMainLocked(true);
     renderGateContent(dlg, {
       ...st,
