@@ -9,6 +9,7 @@ create extension if not exists pgcrypto;
 -- Keeps student emails/IDs private (RLS enabled; no public SELECT policy).
 create table if not exists public.allowed_students (
   id uuid primary key default gen_random_uuid(),
+  roll_no integer,
   student_id text not null unique,
   email text unique,
   full_name text not null,
@@ -20,6 +21,9 @@ create table if not exists public.allowed_students (
   created_at timestamptz not null default now(),
   constraint allowed_students_id_not_blank check (length(trim(student_id)) > 0)
 );
+
+alter table public.allowed_students
+  add column if not exists roll_no integer;
 
 create index if not exists idx_allowed_students_email_lower
   on public.allowed_students (lower(email))
@@ -124,8 +128,8 @@ begin
   select * into v_roster
   from public.allowed_students
   where email is not null
-    and lower(trim(email)) = lower(trim(v_email))
-    and is_active = true
+    and lower(btrim(email, E' \t\r\n')) = lower(btrim(v_email, E' \t\r\n'))
+    and is_active is distinct from false
     and (claimed_by is null or claimed_by = new.id)
   limit 1;
 
@@ -213,8 +217,8 @@ begin
   select * into v_roster
   from public.allowed_students
   where email is not null
-    and lower(trim(email)) = lower(trim(coalesce(v_email, '')))
-    and is_active = true
+    and lower(btrim(email, E' \t\r\n')) = lower(btrim(coalesce(v_email, ''), E' \t\r\n'))
+    and is_active is distinct from false
   limit 1;
 
   if found then
@@ -248,8 +252,8 @@ begin
 
   select * into v_roster
   from public.allowed_students
-  where upper(trim(student_id)) = v_norm_id
-    and is_active = true
+  where upper(btrim(student_id, E' \t\r\n')) = v_norm_id
+    and is_active is distinct from false
   limit 1;
 
   if not found then
@@ -288,6 +292,7 @@ end;
 $$;
 
 grant execute on function public.verify_student_account(text) to authenticated;
+grant execute on function public.is_verified_student(uuid) to authenticated;
 
 -- =============================================================================
 -- Row Level Security (RLS)
@@ -296,6 +301,9 @@ grant execute on function public.verify_student_account(text) to authenticated;
 alter table public.allowed_students enable row level security;
 alter table public.student_profiles enable row level security;
 alter table public.student_progress enable row level security;
+
+grant select, insert on public.student_profiles to authenticated;
+grant select, insert, update on public.student_progress to authenticated;
 
 -- allowed_students: NO client select/insert/update/delete policies (managed in SQL Editor / service_role only)
 

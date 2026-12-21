@@ -6,6 +6,7 @@ import {
   signOut,
   verifyWithStudentId
 } from './auth.js';
+import { flushPendingCloudSync, getSyncStatus, onSyncStatusChange } from './progressSync.js';
 import { escapeHtml } from './ui.js';
 
 function openDialog(dlg) {
@@ -55,7 +56,14 @@ export function openAccountDialog() {
   if (!st.user) return;
   const dlg = ensureAccountDialog();
   const p = st.profile || {};
+  const sync = getSyncStatus();
   const displayName = p.full_name || st.user.user_metadata?.full_name || st.user.email || 'Student';
+  const syncBadge = sync.state === 'error'
+    ? `<span class="badge-chip bad">Sync Error</span>`
+    : sync.state === 'syncing'
+      ? `<span class="badge-chip warn">Syncing...</span>`
+      : `<span class="badge-chip ok">✓ Cloud Synced</span>`;
+
   dlg.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:0.85rem;">
       <h2 id="student-account-title" class="title-card" style="margin:0;font-size:1.65rem;">Student Pass</h2>
@@ -66,22 +74,35 @@ export function openAccountDialog() {
         <span class="badge-chip ${st.verified ? 'ok' : 'warn'}">${st.verified ? '✓ Verified Student' : 'Verification Pending'}</span>
         ${p.student_id ? `<span class="badge-chip gold">ID: ${escapeHtml(p.student_id)}</span>` : ''}
         ${p.section ? `<span class="badge-chip">${escapeHtml(p.section)}</span>` : ''}
+        ${syncBadge}
       </div>
       <p style="margin:0.25rem 0 0;"><strong>${escapeHtml(displayName)}</strong></p>
       <p class="muted" style="margin:0.15rem 0 0;font-size:0.9rem;">${escapeHtml(st.user.email || '')}</p>
       ${p.batch ? `<p class="muted" style="margin:0.15rem 0 0;font-size:0.85rem;">Batch: ${escapeHtml(p.batch)}</p>` : ''}
     </div>
+    ${sync.state === 'error' ? `<div class="feedback-banner bad" style="margin-bottom:0.85rem;">Could not sync to Supabase: ${escapeHtml(sync.error || 'Unknown error')}</div>` : ''}
     <p class="muted" style="font-size:0.86rem;margin-top:0;">
       Your Box Office XP, badges, and solved challenges sync automatically to Supabase.
     </p>
-    <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;">
+      <button type="button" class="btn btn-beam" id="account-sync-btn">Sync Now</button>
       <button type="button" class="btn btn-primary" id="account-signout-btn">Sign Out</button>
     </div>
   `;
   dlg.querySelector('#close-account-dlg')?.addEventListener('click', () => closeDialog(dlg));
-  dlg.querySelector('#account-signout-btn')?.addEventListener('click', async () => {
-    closeDialog(dlg);
+  dlg.querySelector('#account-sync-btn')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    btn.textContent = 'Syncing...';
+    await flushPendingCloudSync({ forceFromLocal: true });
+    openAccountDialog();
+  });
+  dlg.querySelector('#account-signout-btn')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    btn.textContent = 'Saving & Signing Out...';
     await signOut();
+    closeDialog(dlg);
   });
   openDialog(dlg);
 }
@@ -158,7 +179,7 @@ function renderGateContent(dlg, st) {
     ${st.error ? `<div class="feedback-banner bad" style="margin-bottom:0.85rem;">${escapeHtml(st.error)}</div>` : ''}
     <form id="gate-verify-form" style="display:grid;gap:0.75rem;">
       <label for="gate-student-id" style="font-size:0.9rem;font-weight:600;">Student ID / Roll Number</label>
-      <input type="text" id="gate-student-id" class="code-input" placeholder="e.g. N210001" autocomplete="off" required>
+      <input type="text" id="gate-student-id" class="code-input" placeholder="e.g. N210001" autocomplete="off" value="${escapeHtml(st._lastStudentId || '')}" required>
       <div style="display:flex;flex-wrap:wrap;gap:0.6rem;">
         <button type="submit" class="btn btn-gold" id="gate-verify-submit" style="flex:1;">Verify Student Access</button>
         <button type="button" class="btn" id="gate-switch-account">Switch Google Account</button>
@@ -173,6 +194,7 @@ function renderGateContent(dlg, st) {
     if (!input) return;
     submitBtn.disabled = true;
     submitBtn.textContent = 'Verifying...';
+    st._onStudentIdInput?.(input.value);
     await verifyWithStudentId(input.value);
   });
   dlg.querySelector('#gate-switch-account')?.addEventListener('click', async () => {
@@ -183,8 +205,9 @@ function renderGateContent(dlg, st) {
 
 export function mountAuthGate(pageId) {
   let sawLockedState = false;
+  let lastEnteredStudentId = '';
 
-  const updateAuthButton = (st) => {
+  const updateAuthButton = (st = getAuthState(), sync = getSyncStatus()) => {
     const authBtn = document.getElementById('hud-auth-btn');
     if (!authBtn) return;
     if (!st.configured) {
@@ -192,8 +215,13 @@ export function mountAuthGate(pageId) {
       authBtn.title = 'Supabase configuration needed';
     } else if (st.verified && st.profile) {
       const label = st.profile.student_id || st.user?.email || 'Student';
-      authBtn.textContent = `🎓 ${label}`;
-      authBtn.title = 'View Student Pass or Sign Out';
+      if (sync.state === 'error') {
+        authBtn.textContent = `⚠ ${label}`;
+        authBtn.title = `Cloud sync issue: ${sync.error || 'Click to retry'}`;
+      } else {
+        authBtn.textContent = `🎓 ${label}`;
+        authBtn.title = 'View Student Pass or Sign Out';
+      }
     } else if (st.user) {
       authBtn.textContent = 'Verify ID';
       authBtn.title = 'Verify your Student ID';
@@ -202,6 +230,10 @@ export function mountAuthGate(pageId) {
       authBtn.title = 'Sign in with Google';
     }
   };
+
+  onSyncStatusChange((sync) => {
+    updateAuthButton(getAuthState(), sync);
+  });
 
   const authBtn = document.getElementById('hud-auth-btn');
   authBtn?.addEventListener('click', () => {
@@ -234,7 +266,11 @@ export function mountAuthGate(pageId) {
       sawLockedState = true;
     }
     setMainLocked(true);
-    renderGateContent(dlg, st);
+    renderGateContent(dlg, {
+      ...st,
+      _lastStudentId: lastEnteredStudentId,
+      _onStudentIdInput: (val) => { lastEnteredStudentId = String(val || '').trim(); }
+    });
     openDialog(dlg);
   });
 

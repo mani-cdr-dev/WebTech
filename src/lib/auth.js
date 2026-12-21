@@ -19,6 +19,13 @@ let authState = {
 const listeners = new Set();
 let initPromise = null;
 let authSubscription = null;
+let verificationLock = Promise.resolve();
+
+function enqueueVerification(task) {
+  const next = verificationLock.then(task, task);
+  verificationLock = next.catch(() => {});
+  return next;
+}
 
 function notify() {
   const snapshot = { ...authState };
@@ -53,80 +60,92 @@ export function mapVerificationReason(reason) {
 }
 
 async function resolveVerificationForSession(session, studentId = null) {
-  const supabase = getSupabaseClient();
-  if (!supabase || !session?.user) {
+  return enqueueVerification(async () => {
+    const supabase = getSupabaseClient();
+    if (!supabase || !session?.user) {
+      stopCloudSync();
+      authState = {
+        configured: isSupabaseConfigured(),
+        loading: false,
+        session: null,
+        user: null,
+        profile: null,
+        verified: false,
+        reason: null,
+        error: null,
+        hydratedChanged: false
+      };
+      notify();
+      return getAuthState();
+    }
+
+    if (
+      !studentId &&
+      authState.verified &&
+      authState.user?.id === session.user.id
+    ) {
+      authState = { ...authState, session, user: session.user };
+      notify();
+      return getAuthState();
+    }
+
+    const { data, error } = await supabase.rpc('verify_student_account', {
+      p_student_id: studentId ? String(studentId).trim() : null
+    });
+
+    if (error) {
+      stopCloudSync();
+      authState = {
+        configured: true,
+        loading: false,
+        session,
+        user: session.user,
+        profile: null,
+        verified: false,
+        reason: 'rpc_error',
+        error: `Backend verification error: ${error.message}. Ensure supabase/schema.sql has been executed.`,
+        hydratedChanged: false
+      };
+      notify();
+      return getAuthState();
+    }
+
+    const verified = Boolean(data?.verified);
+    const profile = data?.profile || null;
+    const reason = data?.reason || null;
+
+    if (verified) {
+      const syncRes = await hydrateAndStartCloudSync(session.user.id);
+      authState = {
+        configured: true,
+        loading: false,
+        session,
+        user: session.user,
+        profile,
+        verified: true,
+        reason: null,
+        error: null,
+        hydratedChanged: Boolean(syncRes.changed)
+      };
+      notify();
+      return getAuthState();
+    }
+
     stopCloudSync();
-    authState = {
-      configured: isSupabaseConfigured(),
-      loading: false,
-      session: null,
-      user: null,
-      profile: null,
-      verified: false,
-      reason: null,
-      error: null,
-      hydratedChanged: false
-    };
-    notify();
-    return getAuthState();
-  }
-
-  const { data, error } = await supabase.rpc('verify_student_account', {
-    p_student_id: studentId ? String(studentId).trim() : null
-  });
-
-  if (error) {
-    stopCloudSync();
-    authState = {
-      configured: true,
-      loading: false,
-      session,
-      user: session.user,
-      profile: null,
-      verified: false,
-      reason: 'rpc_error',
-      error: `Backend verification error: ${error.message}. Ensure supabase/schema.sql has been executed.`,
-      hydratedChanged: false
-    };
-    notify();
-    return getAuthState();
-  }
-
-  const verified = Boolean(data?.verified);
-  const profile = data?.profile || null;
-  const reason = data?.reason || null;
-
-  if (verified) {
-    const syncRes = await hydrateAndStartCloudSync(session.user.id);
     authState = {
       configured: true,
       loading: false,
       session,
       user: session.user,
       profile,
-      verified: true,
-      reason: null,
-      error: null,
-      hydratedChanged: Boolean(syncRes.changed)
+      verified: false,
+      reason,
+      error: mapVerificationReason(reason),
+      hydratedChanged: false
     };
     notify();
     return getAuthState();
-  }
-
-  stopCloudSync();
-  authState = {
-    configured: true,
-    loading: false,
-    session,
-    user: session.user,
-    profile,
-    verified: false,
-    reason,
-    error: mapVerificationReason(reason),
-    hydratedChanged: false
-  };
-  notify();
-  return getAuthState();
+  });
 }
 
 export async function initAuth() {
@@ -234,7 +253,7 @@ export async function verifyWithStudentId(studentId) {
 
 export async function signOut() {
   const currentUid = authState.user?.id || null;
-  await flushPendingCloudSync();
+  await flushPendingCloudSync({ forceFromLocal: true });
   stopCloudSync();
   clearUserLocalCache(currentUid);
 

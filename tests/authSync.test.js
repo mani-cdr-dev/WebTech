@@ -1,14 +1,24 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  awardXP,
   clearUserLocalCache,
   defaultState,
   loadState,
   mergeStates,
+  recordJsSolve,
+  recordSceneCompletion,
   resetAllProgress,
   saveState,
   setActiveUserId
 } from '../src/lib/state.js';
-import { dbRowToState, hydrateAndStartCloudSync, stateToDbRow, stopCloudSync } from '../src/lib/progressSync.js';
+import {
+  dbRowToState,
+  flushPendingCloudSync,
+  getSyncStatus,
+  hydrateAndStartCloudSync,
+  stateToDbRow,
+  stopCloudSync
+} from '../src/lib/progressSync.js';
 import { getAuthState, initAuth, resetAuthForTests, signOut, verifyWithStudentId } from '../src/lib/auth.js';
 import { setSupabaseClientForTests } from '../src/lib/supabase.js';
 
@@ -192,5 +202,116 @@ describe('Supabase Sync & User-Scoped State', () => {
     expect(getAuthState().verified).toBe(false);
     expect(getAuthState().user).toBeNull();
     resetAllProgress();
+  });
+
+  it('persists earned XP across sign-out and sign-in on a fresh device', async () => {
+    let dbRow = null;
+    const sessionUser = { id: 'uid-n230308', email: 'n230308@rguktn.ac.in' };
+    let activeSession = { user: sessionUser };
+
+    const mock = {
+      auth: {
+        async getSession() {
+          return { data: { session: activeSession }, error: null };
+        },
+        onAuthStateChange() {
+          return { data: { subscription: { unsubscribe() {} } } };
+        },
+        async signOut() {
+          activeSession = null;
+          return { error: null };
+        }
+      },
+      async rpc() {
+        return {
+          data: {
+            verified: true,
+            profile: { id: 'uid-n230308', student_id: 'N230308', is_verified: true }
+          },
+          error: null
+        };
+      },
+      from() {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  async maybeSingle() {
+                    return { data: dbRow, error: null };
+                  }
+                };
+              }
+            };
+          },
+          async upsert(payload) {
+            dbRow = { ...payload };
+            return { error: null };
+          }
+        };
+      }
+    };
+
+    setSupabaseClientForTests(mock);
+    await initAuth();
+
+    // Student earns XP, finishes a scene, and solves a JS challenge
+    awardXP({ firstTake: true });
+    recordSceneCompletion('html', 0, 1, 3);
+    recordJsSolve('jsScope', 'scope-01');
+
+    // Sign out (flushes pending sync and clears localStorage)
+    await signOut();
+    expect(dbRow).not.toBeNull();
+    expect(dbRow.xp).toBe(20);
+    expect(dbRow.modules.html.stars['0']).toBe(3);
+    expect(dbRow.modules.jsScope.solvedIds).toContain('scope-01');
+
+    // Simulate signing in on a brand-new device (empty localStorage)
+    localStorage.clear();
+    resetAuthForTests();
+    activeSession = { user: sessionUser };
+
+    const reauth = await initAuth();
+    expect(reauth.verified).toBe(true);
+    const restored = loadState();
+    expect(restored.xp).toBe(20);
+    expect(restored.modules.html.stars['0']).toBe(3);
+    expect(restored.modules.jsScope.solvedIds).toContain('scope-01');
+  });
+
+  it('retains dirty progress and retries when an upsert temporarily fails', async () => {
+    let failWrites = true;
+    let dbRow = null;
+    const mock = createMockSupabase({
+      session: { user: { id: 'uid-retry', email: 'n230308@rguktn.ac.in' } },
+      rpcHandler: async () => ({
+        data: { verified: true, profile: { id: 'uid-retry', student_id: 'N230308', is_verified: true } },
+        error: null
+      })
+    });
+    mock.from = () => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: dbRow, error: null }) }) }),
+      upsert: async (payload) => {
+        if (failWrites) return { error: { message: 'network blip' } };
+        dbRow = { ...payload };
+        return { error: null };
+      }
+    });
+
+    setSupabaseClientForTests(mock);
+    await initAuth();
+
+    awardXP({ firstTake: true });
+    const firstFlush = await flushPendingCloudSync();
+    expect(firstFlush.ok).toBe(false);
+    expect(getSyncStatus().state).toBe('error');
+
+    // Network recovers and retry flushes the preserved XP without loss
+    failWrites = false;
+    const retryFlush = await flushPendingCloudSync();
+    expect(retryFlush.ok).toBe(true);
+    expect(getSyncStatus().state).toBe('synced');
+    expect(dbRow.xp).toBe(20);
   });
 });
