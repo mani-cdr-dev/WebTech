@@ -9,7 +9,8 @@ import {
   recordSceneCompletion,
   resetAllProgress,
   saveState,
-  setActiveUserId
+  setActiveUserId,
+  toggleTheme
 } from '../src/lib/state.js';
 import {
   dbRowToState,
@@ -313,5 +314,26 @@ describe('Supabase Sync & User-Scoped State', () => {
     expect(retryFlush.ok).toBe(true);
     expect(getSyncStatus().state).toBe('synced');
     expect(dbRow.xp).toBe(20);
+  });
+
+  it('keeps Light theme even when remote DB row still has dark theme and user has 0 XP', async () => {
+    const staleRemote = stateToDbRow('uid-theme', { ...defaultState(), theme: 'dark', xp: 0 });
+    const mock = createMockSupabase({
+      session: { user: { id: 'uid-theme', email: 'n230308@rguktn.ac.in' } },
+      rpcHandler: async () => ({
+        data: { verified: true, profile: { id: 'uid-theme', student_id: 'N230308', is_verified: true } },
+        error: null
+      }),
+      progressRow: staleRemote
+    });
+    setSupabaseClientForTests(mock);
+
+    // User clicks Light mode before/during sync and refreshes before remote updates
+    setActiveUserId('uid-theme');
+    expect(toggleTheme()).toBe('light');
+
+    await hydrateAndStartCloudSync('uid-theme');
+    expect(loadState().theme).toBe('light');
+    expect(mock.getStoredProgress().theme).toBe('light');
   });
 });

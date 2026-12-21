@@ -1,14 +1,18 @@
 import { getSupabaseClient, getSupabaseConfig } from './supabase.js';
 import {
   clearGuestState,
+  clearThemePrefDirty,
   hasMeaningfulProgress,
+  isThemePrefDirty,
   loadGuestState,
   loadState,
   mergeStates,
   migrateState,
+  readThemePref,
   registerSyncHandler,
   replaceStateFromCloud,
-  setActiveUserId
+  setActiveUserId,
+  writeThemePref
 } from './state.js';
 
 let syncTimer = null;
@@ -161,7 +165,10 @@ export function flushPendingCloudSync({ keepalive = false, forceFromLocal = fals
     const res = await pushCloudProgress(uid, stateToFlush, { keepalive });
     if (res.ok) {
       lastSyncedSnapshot = targetSnapshot;
-      if (!pendingState) isDirty = false;
+      if (!pendingState) {
+        isDirty = false;
+        clearThemePrefDirty();
+      }
       emitSyncStatus({ state: 'synced', error: null, lastSyncedAt: new Date().toISOString() });
       return { ok: true };
     }
@@ -254,9 +261,18 @@ export async function hydrateAndStartCloudSync(userId) {
   }
 
   hydratedOk = true;
-  const finalState = remoteState
-    ? (hasMeaningfulProgress(combinedLocal) ? mergeStates(combinedLocal, remoteState) : remoteState)
-    : combinedLocal;
+  const remoteSnapshot = remoteState ? JSON.stringify(remoteState) : null;
+  const baseFinal = remoteState
+    ? (hasMeaningfulProgress(combinedLocal) ? mergeStates(combinedLocal, remoteState) : { ...remoteState })
+    : { ...combinedLocal };
+  const finalState = migrateState(baseFinal);
+
+  if (isThemePrefDirty()) {
+    const localPref = readThemePref();
+    if (localPref) finalState.theme = localPref;
+  } else if (remoteState?.theme) {
+    writeThemePref(finalState.theme, { dirty: false });
+  }
 
   replaceStateFromCloud(finalState);
   if (hasMeaningfulProgress(guestState)) {
@@ -264,7 +280,6 @@ export async function hydrateAndStartCloudSync(userId) {
   }
 
   const finalSnapshot = JSON.stringify(finalState);
-  const remoteSnapshot = remoteState ? JSON.stringify(remoteState) : null;
   if (!remoteState || finalSnapshot !== remoteSnapshot) {
     const pushRes = await pushCloudProgress(userId, finalState);
     if (!pushRes.ok) {
@@ -281,6 +296,9 @@ export async function hydrateAndStartCloudSync(userId) {
         changed: finalSnapshot !== prevSnapshot
       };
     }
+    clearThemePrefDirty();
+  } else {
+    clearThemePrefDirty();
   }
 
   startCloudSync(userId);

@@ -1,7 +1,46 @@
 export const STORAGE_KEY = 'webtcinema.v1';
 const LEGACY_STORAGE_KEY = 'webtworld.v1';
 const ACTIVE_USER_KEY = 'webtcinema.activeUser';
+const THEME_PREF_KEY = 'webtcinema.theme';
+const THEME_DIRTY_KEY = 'webtcinema.themeDirty';
 export const CURRENT_VERSION = 1;
+
+export function readThemePref() {
+  try {
+    const val = typeof localStorage !== 'undefined' ? localStorage.getItem(THEME_PREF_KEY) : null;
+    return val === 'light' || val === 'dark' ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeThemePref(theme, { dirty = false } = {}) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const normalized = theme === 'light' ? 'light' : 'dark';
+    localStorage.setItem(THEME_PREF_KEY, normalized);
+    if (dirty) localStorage.setItem(THEME_DIRTY_KEY, '1');
+    else localStorage.removeItem(THEME_DIRTY_KEY);
+  } catch {
+    // Ignore restricted storage
+  }
+}
+
+export function isThemePrefDirty() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(THEME_DIRTY_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function clearThemePrefDirty() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(THEME_DIRTY_KEY);
+  } catch {
+    // Ignore restricted storage
+  }
+}
 
 let activeUserId = null;
 let syncHandler = null;
@@ -284,8 +323,18 @@ export function loadState() {
     const key = getActiveStorageKey();
     const uid = readActiveUserId();
     const raw = localStorage.getItem(key) || (!uid ? localStorage.getItem(LEGACY_STORAGE_KEY) : null);
-    if (!raw) return defaultState();
-    return migrateState(JSON.parse(raw));
+    if (!raw) {
+      const fresh = defaultState();
+      const pref = readThemePref();
+      if (pref) fresh.theme = pref;
+      return fresh;
+    }
+    const migrated = migrateState(JSON.parse(raw));
+    if (isThemePrefDirty()) {
+      const pref = readThemePref();
+      if (pref) migrated.theme = pref;
+    }
+    return migrated;
   } catch {
     return defaultState();
   }
@@ -510,6 +559,7 @@ export function toggleSound() {
 export function toggleTheme() {
   const state = loadState();
   state.theme = state.theme === 'light' ? 'dark' : 'light';
+  writeThemePref(state.theme, { dirty: true });
   saveState(state);
   return state.theme;
 }
