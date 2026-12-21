@@ -8,11 +8,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "verify-data": "node scripts/verify-data.mjs"
+    "verify-data": "node scripts/verify-data.mjs",
+    "seed-demo": "node scripts/seed-demo.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
-    "acorn": "^8.14.0"
+    "acorn": "^8.14.0",
+    "papaparse": "^5.7.2",
+    "read-excel-file": "^9.3.31",
+    "write-excel-file": "^4.1.21"
   },
   "devDependencies": {
     "jsdom": "^25.0.1",

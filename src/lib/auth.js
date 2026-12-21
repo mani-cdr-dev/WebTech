@@ -1,15 +1,22 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabase.js';
 import { flushPendingCloudSync, hydrateAndStartCloudSync, stopCloudSync } from './progressSync.js';
 import { clearUserLocalCache } from './state.js';
+import { startStudentTelemetry, stopStudentTelemetry } from './telemetry.js';
 
 export const RETURN_TO_STORAGE_KEY = 'webtcinema.authReturnTo';
+
+let currentPageId = 'index';
 
 let authState = {
   configured: isSupabaseConfigured(),
   loading: isSupabaseConfigured(),
   session: null,
   user: null,
+  role: null,
+  assigned: false,
   profile: null,
+  faculty: null,
+  rosterStudentId: null,
   verified: false,
   reason: null,
   error: null,
@@ -54,9 +61,105 @@ export function mapVerificationReason(reason) {
       return 'This Student ID is registered to a specific institutional email. Please sign in with that Google account.';
     case 'not_authenticated':
       return 'Please sign in with Google first.';
+    case 'not_authorized_faculty':
+      return 'Your Google account is not authorized as Faculty. Sign in with an authorized faculty email or choose Student.';
+    case 'faculty_revoked':
+      return 'Your account no longer has access to the Faculty Dashboard.';
     default:
       return reason ? `Verification could not be completed (${reason}).` : '';
   }
+}
+
+async function verifyStudentAndHydrate(supabase, session, studentId = null, rosterStudentId = null) {
+  const { data, error } = await supabase.rpc('verify_student_account', {
+    p_student_id: studentId ? String(studentId).trim() : null
+  });
+
+  if (error) {
+    stopCloudSync();
+    stopStudentTelemetry();
+    authState = {
+      configured: true,
+      loading: false,
+      session,
+      user: session.user,
+      role: 'student',
+      assigned: true,
+      profile: null,
+      faculty: null,
+      rosterStudentId: null,
+      verified: false,
+      reason: 'rpc_error',
+      error: `Backend verification error: ${error.message}. Ensure supabase/schema.sql has been executed.`,
+      hydratedChanged: false
+    };
+    notify();
+    return getAuthState();
+  }
+
+  const verified = Boolean(data?.verified);
+  const profile = data?.profile || null;
+  const reason = data?.reason || null;
+
+  if (verified) {
+    const syncRes = await hydrateAndStartCloudSync(session.user.id);
+    let resolvedRosterId = rosterStudentId;
+    if (!resolvedRosterId) {
+      try {
+        const { data: rid } = await supabase.rpc('my_roster_student_id');
+        if (rid) resolvedRosterId = rid;
+      } catch {
+        // Optional in test mocks
+      }
+    }
+    try {
+      await supabase.rpc('record_student_login');
+    } catch {
+      // Optional in test mocks
+    }
+    startStudentTelemetry({
+      pageId: currentPageId,
+      userId: session.user.id,
+      rosterStudentId: resolvedRosterId
+    });
+    authState = {
+      configured: true,
+      loading: false,
+      session,
+      user: session.user,
+      role: 'student',
+      assigned: true,
+      profile,
+      faculty: null,
+      rosterStudentId: resolvedRosterId,
+      verified: true,
+      reason: null,
+      error: null,
+      hydratedChanged: Boolean(syncRes.changed)
+    };
+    notify();
+    return getAuthState();
+  }
+
+  stopCloudSync();
+  stopStudentTelemetry();
+  authState = {
+    configured: true,
+    loading: false,
+    session,
+    user: session.user,
+    role: 'student',
+    assigned: true,
+    profile,
+    faculty: null,
+    rosterStudentId: null,
+    verified: false,
+    reason,
+    error: mapVerificationReason(reason),
+    hydratedChanged: false
+  };
+  notify();
+  return getAuthState();
 }
 
 async function resolveVerificationForSession(session, studentId = null) {
@@ -64,12 +167,17 @@ async function resolveVerificationForSession(session, studentId = null) {
     const supabase = getSupabaseClient();
     if (!supabase || !session?.user) {
       stopCloudSync();
+      stopStudentTelemetry();
       authState = {
         configured: isSupabaseConfigured(),
         loading: false,
         session: null,
         user: null,
+        role: null,
+        assigned: false,
         profile: null,
+        faculty: null,
+        rosterStudentId: null,
         verified: false,
         reason: null,
         error: null,
@@ -79,49 +187,147 @@ async function resolveVerificationForSession(session, studentId = null) {
       return getAuthState();
     }
 
+    if (studentId) {
+      return verifyStudentAndHydrate(supabase, session, studentId);
+    }
+
     if (
-      !studentId &&
       authState.verified &&
-      authState.user?.id === session.user.id
+      authState.user?.id === session.user.id &&
+      authState.assigned
     ) {
       authState = { ...authState, session, user: session.user };
       notify();
       return getAuthState();
     }
 
-    const { data, error } = await supabase.rpc('verify_student_account', {
-      p_student_id: studentId ? String(studentId).trim() : null
-    });
+    // Query persisted RBAC access state from Supabase
+    let accessRes = null;
+    try {
+      accessRes = await supabase.rpc('get_my_access_state');
+    } catch {
+      accessRes = null;
+    }
 
-    if (error) {
+    // Fallback for test mocks or pre-RBAC SQL that only implement verify_student_account
+    if (!accessRes || (!accessRes.data && !accessRes.error) || (accessRes.data && !('assigned' in accessRes.data) && 'verified' in accessRes.data)) {
+      return verifyStudentAndHydrate(supabase, session, null);
+    }
+    if (accessRes.error) {
+      if (String(accessRes.error.message || '').toLowerCase().includes('get_my_access_state')) {
+        return verifyStudentAndHydrate(supabase, session, null);
+      }
       stopCloudSync();
+      stopStudentTelemetry();
       authState = {
         configured: true,
         loading: false,
         session,
         user: session.user,
+        role: 'none',
+        assigned: false,
         profile: null,
+        faculty: null,
+        rosterStudentId: null,
         verified: false,
         reason: 'rpc_error',
-        error: `Backend verification error: ${error.message}. Ensure supabase/schema.sql has been executed.`,
+        error: `Backend access check error: ${accessRes.error.message}. Ensure supabase/schema.sql has been executed.`,
         hydratedChanged: false
       };
       notify();
       return getAuthState();
     }
 
-    const verified = Boolean(data?.verified);
-    const profile = data?.profile || null;
-    const reason = data?.reason || null;
-
-    if (verified) {
-      const syncRes = await hydrateAndStartCloudSync(session.user.id);
+    const access = accessRes.data;
+    if (!access.assigned) {
+      stopCloudSync();
+      stopStudentTelemetry();
       authState = {
         configured: true,
         loading: false,
         session,
         user: session.user,
-        profile,
+        role: null,
+        assigned: false,
+        profile: access.profile || null,
+        faculty: null,
+        rosterStudentId: null,
+        verified: false,
+        reason: 'role_selection_required',
+        error: null,
+        hydratedChanged: false
+      };
+      notify();
+      return getAuthState();
+    }
+
+    if (access.role === 'admin' || access.role === 'faculty') {
+      stopCloudSync();
+      stopStudentTelemetry();
+      authState = {
+        configured: true,
+        loading: false,
+        session,
+        user: session.user,
+        role: access.role,
+        assigned: true,
+        profile: null,
+        faculty: access.faculty || { email: session.user.email, full_name: access.name, role: access.role },
+        rosterStudentId: null,
+        verified: true,
+        reason: null,
+        error: null,
+        hydratedChanged: false
+      };
+      notify();
+      return getAuthState();
+    }
+
+    if (access.role === 'none') {
+      stopCloudSync();
+      stopStudentTelemetry();
+      authState = {
+        configured: true,
+        loading: false,
+        session,
+        user: session.user,
+        role: 'none',
+        assigned: true,
+        profile: null,
+        faculty: null,
+        rosterStudentId: null,
+        verified: false,
+        reason: access.reason || 'no_access',
+        error: mapVerificationReason(access.reason) || 'Your account has no access to the dashboard.',
+        hydratedChanged: false
+      };
+      notify();
+      return getAuthState();
+    }
+
+    // Student role assigned
+    if (access.verified) {
+      const syncRes = await hydrateAndStartCloudSync(session.user.id);
+      try {
+        await supabase.rpc('record_student_login');
+      } catch {
+        // Optional
+      }
+      startStudentTelemetry({
+        pageId: currentPageId,
+        userId: session.user.id,
+        rosterStudentId: access.roster_student_id || null
+      });
+      authState = {
+        configured: true,
+        loading: false,
+        session,
+        user: session.user,
+        role: 'student',
+        assigned: true,
+        profile: access.profile || null,
+        faculty: null,
+        rosterStudentId: access.roster_student_id || null,
         verified: true,
         reason: null,
         error: null,
@@ -131,24 +337,13 @@ async function resolveVerificationForSession(session, studentId = null) {
       return getAuthState();
     }
 
-    stopCloudSync();
-    authState = {
-      configured: true,
-      loading: false,
-      session,
-      user: session.user,
-      profile,
-      verified: false,
-      reason,
-      error: mapVerificationReason(reason),
-      hydratedChanged: false
-    };
-    notify();
-    return getAuthState();
+    // Student role assigned, awaiting email or Student ID verification
+    return verifyStudentAndHydrate(supabase, session, null, access.roster_student_id || null);
   });
 }
 
-export async function initAuth() {
+export async function initAuth({ pageId = 'index' } = {}) {
+  currentPageId = pageId || currentPageId;
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
@@ -158,7 +353,11 @@ export async function initAuth() {
         loading: false,
         session: null,
         user: null,
+        role: null,
+        assigned: false,
         profile: null,
+        faculty: null,
+        rosterStudentId: null,
         verified: false,
         reason: 'not_configured',
         error: null,
@@ -176,7 +375,11 @@ export async function initAuth() {
         loading: false,
         session: null,
         user: null,
+        role: null,
+        assigned: false,
         profile: null,
+        faculty: null,
+        rosterStudentId: null,
         verified: false,
         reason: 'session_error',
         error: error.message,
@@ -191,6 +394,7 @@ export async function initAuth() {
       const { data: subData } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
         if (event === 'SIGNED_OUT') {
           stopCloudSync();
+          stopStudentTelemetry();
           clearUserLocalCache();
           await resolveVerificationForSession(null);
           return;
@@ -213,6 +417,43 @@ export async function initAuth() {
   return initPromise;
 }
 
+export async function selectUserRole(roleChoice) {
+  const supabase = getSupabaseClient();
+  if (!supabase) return getAuthState();
+
+  const { data: sessData } = await supabase.auth.getSession();
+  const session = sessData?.session;
+  if (!session) return resolveVerificationForSession(null);
+
+  const { data, error } = await supabase.rpc('select_user_role', {
+    p_role: roleChoice
+  });
+
+  if (error) {
+    authState = {
+      ...authState,
+      error: `Role selection failed: ${error.message}`
+    };
+    notify();
+    return getAuthState();
+  }
+
+  if (!data?.ok) {
+    authState = {
+      ...authState,
+      assigned: false,
+      role: null,
+      verified: false,
+      reason: data?.reason || 'role_rejected',
+      error: data?.message || mapVerificationReason(data?.reason)
+    };
+    notify();
+    return getAuthState();
+  }
+
+  return resolveVerificationForSession(session);
+}
+
 export async function signInWithGoogle() {
   const supabase = getSupabaseClient();
   if (!supabase) {
@@ -223,7 +464,9 @@ export async function signInWithGoogle() {
   } catch {
     // Ignore restricted sessionStorage
   }
-  const redirectTo = new URL('./auth-callback.html', window.location.href).href;
+  const inFacultyDir = window.location.pathname.includes('/faculty/');
+  const callbackPath = inFacultyDir ? '../auth-callback.html' : './auth-callback.html';
+  const redirectTo = new URL(callbackPath, window.location.href).href;
   return supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
@@ -255,7 +498,15 @@ export async function signOut() {
   const currentUid = authState.user?.id || null;
   await flushPendingCloudSync({ forceFromLocal: true });
   stopCloudSync();
+  stopStudentTelemetry();
   clearUserLocalCache(currentUid);
+
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('webtcinema.facultyPreview');
+    if (typeof localStorage !== 'undefined') localStorage.removeItem('webtcinema.cachedBadge');
+  } catch {
+    // Ignore
+  }
 
   const supabase = getSupabaseClient();
   if (supabase) {
@@ -266,7 +517,11 @@ export async function signOut() {
     loading: false,
     session: null,
     user: null,
+    role: null,
+    assigned: false,
     profile: null,
+    faculty: null,
+    rosterStudentId: null,
     verified: false,
     reason: null,
     error: null,
@@ -278,6 +533,8 @@ export async function signOut() {
 
 export function resetAuthForTests() {
   initPromise = null;
+  currentPageId = 'index';
+  stopStudentTelemetry();
   if (authSubscription?.unsubscribe) authSubscription.unsubscribe();
   authSubscription = null;
   authState = {
@@ -285,7 +542,11 @@ export function resetAuthForTests() {
     loading: isSupabaseConfigured(),
     session: null,
     user: null,
+    role: null,
+    assigned: false,
     profile: null,
+    faculty: null,
+    rosterStudentId: null,
     verified: false,
     reason: null,
     error: null,

@@ -20,7 +20,13 @@ export default defineConfig({
         'js-core': page('js-core'),
         'js-browser': page('js-browser'),
         reference: page('reference'),
-        'auth-callback': page('auth-callback')
+        'auth-callback': page('auth-callback'),
+        'faculty-index': page('faculty/index'),
+        'faculty-students': page('faculty/students'),
+        'faculty-tasks': page('faculty/tasks'),
+        'faculty-reports': page('faculty/reports'),
+        'faculty-roster': page('faculty/roster'),
+        'faculty-settings': page('faculty/settings')
       }
     }
   },

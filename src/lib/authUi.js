@@ -2,12 +2,16 @@ import {
   getAuthState,
   initAuth,
   onAuthChange,
+  selectUserRole,
   signInWithGoogle,
   signOut,
   verifyWithStudentId
 } from './auth.js';
 import { flushPendingCloudSync, getSyncStatus, onSyncStatusChange } from './progressSync.js';
 import { escapeHtml } from './ui.js';
+
+const CACHED_BADGE_KEY = 'webtcinema.cachedBadge';
+const FACULTY_PREVIEW_KEY = 'webtcinema.facultyPreview';
 
 function openDialog(dlg) {
   if (!dlg) return;
@@ -33,7 +37,6 @@ function ensureGateDialog() {
   dlg.className = 'cinema-dialog';
   dlg.setAttribute('aria-labelledby', 'auth-gate-title');
   dlg.addEventListener('cancel', (ev) => {
-    // Prevent Escape from closing the gate while locked
     if (!getAuthState().verified) ev.preventDefault();
   });
   document.body.appendChild(dlg);
@@ -55,23 +58,28 @@ export function openAccountDialog() {
   const st = getAuthState();
   if (!st.user) return;
   const dlg = ensureAccountDialog();
+  const isFaculty = st.role === 'admin' || st.role === 'faculty';
   const p = st.profile || {};
+  const f = st.faculty || {};
   const sync = getSyncStatus();
-  const displayName = p.full_name || st.user.user_metadata?.full_name || st.user.email || 'Student';
-  const syncBadge = sync.state === 'error'
-    ? `<span class="badge-chip bad">Sync Error</span>`
-    : sync.state === 'syncing'
-      ? `<span class="badge-chip warn">Syncing...</span>`
-      : `<span class="badge-chip ok">✓ Cloud Synced</span>`;
+  const displayName = f.full_name || p.full_name || st.user.user_metadata?.full_name || st.user.email || 'User';
+
+  const syncBadge = isFaculty
+    ? `<span class="badge-chip gold">${escapeHtml(st.role.toUpperCase())}</span>`
+    : sync.state === 'error'
+      ? `<span class="badge-chip bad">Sync Error</span>`
+      : sync.state === 'syncing'
+        ? `<span class="badge-chip warn">Syncing...</span>`
+        : `<span class="badge-chip ok">✓ Cloud Synced</span>`;
 
   dlg.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:0.85rem;">
-      <h2 id="student-account-title" class="title-card" style="margin:0;font-size:1.65rem;">Student Pass</h2>
+      <h2 id="student-account-title" class="title-card" style="margin:0;font-size:1.65rem;">${isFaculty ? 'Faculty Pass' : 'Student Pass'}</h2>
       <button type="button" class="btn" id="close-account-dlg">Close</button>
     </div>
     <div class="card" style="background:var(--ink-950);margin-bottom:1rem;">
       <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
-        <span class="badge-chip ${st.verified ? 'ok' : 'warn'}">${st.verified ? '✓ Verified Student' : 'Verification Pending'}</span>
+        <span class="badge-chip ${st.verified ? 'ok' : 'warn'}">${st.verified ? '✓ Verified' : 'Verification Pending'}</span>
         ${p.student_id ? `<span class="badge-chip gold">ID: ${escapeHtml(p.student_id)}</span>` : ''}
         ${p.section ? `<span class="badge-chip">${escapeHtml(p.section)}</span>` : ''}
         ${syncBadge}
@@ -80,12 +88,16 @@ export function openAccountDialog() {
       <p class="muted" style="margin:0.15rem 0 0;font-size:0.9rem;">${escapeHtml(st.user.email || '')}</p>
       ${p.batch ? `<p class="muted" style="margin:0.15rem 0 0;font-size:0.85rem;">Batch: ${escapeHtml(p.batch)}</p>` : ''}
     </div>
-    ${sync.state === 'error' ? `<div class="feedback-banner bad" style="margin-bottom:0.85rem;">Could not sync to Supabase: ${escapeHtml(sync.error || 'Unknown error')}</div>` : ''}
+    ${!isFaculty && sync.state === 'error' ? `<div class="feedback-banner bad" style="margin-bottom:0.85rem;">Could not sync to Supabase: ${escapeHtml(sync.error || 'Unknown error')}</div>` : ''}
     <p class="muted" style="font-size:0.86rem;margin-top:0;">
-      Your Box Office XP, badges, and solved challenges sync automatically to Supabase.
+      ${isFaculty
+        ? 'You are signed in with Faculty privileges. Open the Faculty Dashboard to manage classes, rosters, tasks, and reports.'
+        : 'Your Box Office XP, badges, and solved challenges sync automatically to Supabase.'}
     </p>
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;">
-      <button type="button" class="btn btn-beam" id="account-sync-btn">Sync Now</button>
+      ${isFaculty
+        ? `<a href="./faculty/index.html" class="btn btn-gold">Open Faculty Dashboard →</a>`
+        : `<button type="button" class="btn btn-beam" id="account-sync-btn">Sync Now</button>`}
       <button type="button" class="btn btn-primary" id="account-signout-btn">Sign Out</button>
     </div>
   `;
@@ -138,17 +150,17 @@ function renderGateContent(dlg, st) {
     dlg.innerHTML = `
       <span class="badge-chip gold">TICKET BOOTH</span>
       <h2 id="auth-gate-title" class="title-card" style="margin:0.5rem 0;font-size:1.75rem;">Checking Studio Pass...</h2>
-      <p class="muted" style="margin:0;">Verifying your Google session and student roster status.</p>
+      <p class="muted" style="margin:0;">Verifying your Google session and role status.</p>
     `;
     return;
   }
 
   if (!st.user) {
     dlg.innerHTML = `
-      <span class="badge-chip gold">ADMIT ONE · STUDENT ACCESS</span>
+      <span class="badge-chip gold">ADMIT ONE · STUDIO ACCESS</span>
       <h2 id="auth-gate-title" class="title-card" style="margin:0.5rem 0;font-size:1.85rem;">Sign In to webTcinema</h2>
       <p class="muted" style="margin-top:0;">
-        Sign in with your Google account to verify your student enrollment and sync your Box Office XP, badges, and challenge progress across devices.
+        Sign in with your Google account. Students enter the Learning Studio with synced progress; authorized Faculty enter the Faculty Dashboard.
       </p>
       ${st.error ? `<div class="feedback-banner bad" style="margin-bottom:0.85rem;">${escapeHtml(st.error)}</div>` : ''}
       <button type="button" class="btn btn-primary clapper-btn" id="gate-google-btn" style="width:100%;">
@@ -169,7 +181,68 @@ function renderGateContent(dlg, st) {
     return;
   }
 
-  // Signed in with Google, pending Student ID verification
+  // First-time Role Selection (saved persistently in Supabase)
+  if (!st.assigned || st.role === null) {
+    dlg.innerHTML = `
+      <span class="badge-chip gold">FIRST-TIME SETUP · SELECT ROLE</span>
+      <h2 id="auth-gate-title" class="title-card" style="margin:0.5rem 0;font-size:1.85rem;">Choose Your Role</h2>
+      <p class="muted" style="margin-top:0;">
+        Signed in as <strong>${escapeHtml(st.user.email || '')}</strong>. Select your role once — it will be remembered for future visits.
+      </p>
+      ${st.error ? `<div class="feedback-banner bad" style="margin-bottom:0.85rem;">${escapeHtml(st.error)}</div>` : ''}
+      <div class="two-col" style="margin-bottom:0.9rem;">
+        <button type="button" class="card" id="role-select-student" style="text-align:left;cursor:pointer;border:1px solid var(--gold-500);">
+          <span class="badge-chip gold" style="margin-bottom:0.4rem;">🎓 STUDENT</span>
+          <h3 class="title-card" style="margin:0;font-size:1.35rem;">Learning Studio</h3>
+          <p class="muted" style="margin:0.35rem 0 0;font-size:0.88rem;">Verify your Roll Number, solve HTML/CSS/JS challenges, and earn Box Office XP.</p>
+        </button>
+        <button type="button" class="card" id="role-select-faculty" style="text-align:left;cursor:pointer;border:1px solid var(--beam-500);">
+          <span class="badge-chip ok" style="margin-bottom:0.4rem;">🎬 FACULTY</span>
+          <h3 class="title-card" style="margin:0;font-size:1.35rem;">Faculty Dashboard</h3>
+          <p class="muted" style="margin:0.35rem 0 0;font-size:0.88rem;">Manage classes &amp; rosters, assign Daily Tasks, track progress, and export to Google Sheets.</p>
+        </button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="btn" id="gate-switch-account">Switch Google Account</button>
+      </div>
+    `;
+
+    const stuBtn = dlg.querySelector('#role-select-student');
+    const facBtn = dlg.querySelector('#role-select-faculty');
+    stuBtn?.addEventListener('click', async () => {
+      stuBtn.disabled = true;
+      facBtn.disabled = true;
+      await selectUserRole('student');
+    });
+    facBtn?.addEventListener('click', async () => {
+      stuBtn.disabled = true;
+      facBtn.disabled = true;
+      await selectUserRole('faculty');
+    });
+    dlg.querySelector('#gate-switch-account')?.addEventListener('click', async () => {
+      await signOut();
+    });
+    return;
+  }
+
+  if (st.role === 'none') {
+    dlg.innerHTML = `
+      <span class="badge-chip bad">ACCESS DENIED</span>
+      <h2 id="auth-gate-title" class="title-card" style="margin:0.5rem 0;font-size:1.8rem;">No Dashboard Access</h2>
+      <p class="muted" style="margin-top:0;">
+        Your account (<strong>${escapeHtml(st.user.email || '')}</strong>) has no access to the dashboard.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:0.6rem;">
+        <button type="button" class="btn btn-primary" id="gate-switch-account">Sign Out / Switch Account</button>
+      </div>
+    `;
+    dlg.querySelector('#gate-switch-account')?.addEventListener('click', async () => {
+      await signOut();
+    });
+    return;
+  }
+
+  // Signed in as Student, pending Student ID verification
   dlg.innerHTML = `
     <span class="badge-chip warn">STUDENT VERIFICATION</span>
     <h2 id="auth-gate-title" class="title-card" style="margin:0.5rem 0;font-size:1.8rem;">Verify Your Student ID</h2>
@@ -179,7 +252,7 @@ function renderGateContent(dlg, st) {
     ${st.error ? `<div class="feedback-banner bad" style="margin-bottom:0.85rem;">${escapeHtml(st.error)}</div>` : ''}
     <form id="gate-verify-form" style="display:grid;gap:0.75rem;">
       <label for="gate-student-id" style="font-size:0.9rem;font-weight:600;">Student ID / Roll Number</label>
-      <input type="text" id="gate-student-id" class="code-input" placeholder="e.g. N210001" autocomplete="off" value="${escapeHtml(st._lastStudentId || '')}" required>
+      <input type="text" id="gate-student-id" class="code-input" placeholder="e.g. N230308" autocomplete="off" value="${escapeHtml(st._lastStudentId || '')}" required>
       <div style="display:flex;flex-wrap:wrap;gap:0.6rem;">
         <button type="submit" class="btn btn-gold" id="gate-verify-submit" style="flex:1;">Verify Student Access</button>
         <button type="button" class="btn" id="gate-switch-account">Switch Google Account</button>
@@ -203,8 +276,6 @@ function renderGateContent(dlg, st) {
   input?.focus();
 }
 
-const CACHED_BADGE_KEY = 'webtcinema.cachedBadge';
-
 function readCachedBadge() {
   try {
     return localStorage.getItem(CACHED_BADGE_KEY) || '';
@@ -219,6 +290,19 @@ function writeCachedBadge(label) {
     else localStorage.removeItem(CACHED_BADGE_KEY);
   } catch {
     // Ignore restricted storage
+  }
+}
+
+function isFacultyPreviewEnabled() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('preview') === 'student') {
+      sessionStorage.setItem(FACULTY_PREVIEW_KEY, '1');
+      return true;
+    }
+    return sessionStorage.getItem(FACULTY_PREVIEW_KEY) === '1';
+  } catch {
+    return false;
   }
 }
 
@@ -241,6 +325,10 @@ export function mountAuthGate(pageId) {
         authBtn.textContent = 'Sign In';
         authBtn.title = 'Checking session...';
       }
+    } else if (st.verified && (st.role === 'admin' || st.role === 'faculty')) {
+      const label = st.faculty?.full_name || st.user?.email || 'Faculty';
+      authBtn.textContent = `🎬 ${label}`;
+      authBtn.title = 'Faculty Pass / Switch to Faculty Dashboard';
     } else if (st.verified && st.profile) {
       const label = st.profile.student_id || st.user?.email || 'Student';
       if (sync.state === 'error') {
@@ -250,6 +338,9 @@ export function mountAuthGate(pageId) {
         authBtn.textContent = `🎓 ${label}`;
         authBtn.title = 'View Student Pass or Sign Out';
       }
+    } else if (st.user && !st.assigned) {
+      authBtn.textContent = 'Select Role';
+      authBtn.title = 'Choose Student or Faculty role';
     } else if (st.user) {
       authBtn.textContent = 'Verify ID';
       authBtn.title = 'Verify your Student ID';
@@ -280,14 +371,20 @@ export function mountAuthGate(pageId) {
     const dlg = ensureGateDialog();
 
     if (st.loading) {
-      // Never flash the "Checking Studio Pass..." modal while background session check runs
       closeDialog(dlg);
       setMainLocked(!readCachedBadge());
       return;
     }
 
     if (st.verified) {
-      writeCachedBadge(st.profile?.student_id || st.user?.email || 'Student');
+      // Redirect verified Faculty/Admin users to the Faculty Dashboard unless intentionally previewing Student Studio
+      if ((st.role === 'admin' || st.role === 'faculty') && !isFacultyPreviewEnabled()) {
+        writeCachedBadge(st.faculty?.full_name || 'Faculty');
+        window.location.replace('./faculty/index.html');
+        return;
+      }
+
+      writeCachedBadge(st.profile?.student_id || st.faculty?.full_name || st.user?.email || 'Student');
       setMainLocked(false);
       closeDialog(dlg);
       if (sawLockedState && st.hydratedChanged && pageId !== 'index') {
@@ -309,5 +406,5 @@ export function mountAuthGate(pageId) {
     openDialog(dlg);
   });
 
-  void initAuth();
+  void initAuth({ pageId });
 }

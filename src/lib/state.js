@@ -44,6 +44,7 @@ export function clearThemePrefDirty() {
 
 let activeUserId = null;
 let syncHandler = null;
+let telemetryHandler = null;
 
 function readActiveUserId() {
   if (activeUserId) return activeUserId;
@@ -94,6 +95,22 @@ export function registerSyncHandler(fn) {
   return () => {
     if (syncHandler === fn) syncHandler = null;
   };
+}
+
+export function registerTelemetryHandler(fn) {
+  telemetryHandler = typeof fn === 'function' ? fn : null;
+  return () => {
+    if (telemetryHandler === fn) telemetryHandler = null;
+  };
+}
+
+function emitTelemetry(evt) {
+  if (!telemetryHandler) return;
+  try {
+    telemetryHandler(evt);
+  } catch {
+    // Non-blocking
+  }
 }
 
 export const RANKS = [
@@ -429,6 +446,7 @@ export function awardXP({ firstTake = false, usedHint = false, bonus = 0 } = {})
     state.badges.push('first-take');
   }
   saveState(state);
+  emitTelemetry({ kind: 'xp', earned, firstTake, usedHint, bonus });
   return { earned, state };
 }
 
@@ -479,6 +497,7 @@ export function recordSceneCompletion(moduleKey, sceneIndex, takesUsed, reelsRem
     if (!state.badges.includes('form-wizard')) state.badges.push('form-wizard');
   }
   saveState(state);
+  emitTelemetry({ kind: 'scene', moduleKey, sceneIndex, stars, xp: state.xp });
   return { state, stars };
 }
 
@@ -513,6 +532,7 @@ export function recordJsSolve(kind, itemId) {
     if (kind === 'jsBrowser' && count >= 5 && !state.badges.includes('async-ace')) state.badges.push('async-ace');
   }
   saveState(state);
+  emitTelemetry({ kind: 'solve', moduleKey: kind, itemId });
   return state;
 }
 

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faculty Tasks — webTcinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../src/styles/main.css">
+  <link rel="stylesheet" href="../src/styles/faculty.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main id="main-content" class="container page-main">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem;">
+      <div>
+        <p class="badge-chip gold" style="margin:0 0 0.35rem;">FACULTY STUDIO · TASKS</p>
+        <h1 style="margin:0;font-size:clamp(1.8rem,4vw,2.75rem);">Task Builder &amp; Daily Tracking</h1>
+      </div>
+      <div class="faculty-toolbar" style="margin:0;">
+        <button type="button" class="btn btn-gold" id="task-new-btn">+ Create Task</button>
+        <button type="button" class="btn" id="task-view-list">List View</button>
+        <button type="button" class="btn" id="task-view-cal">Calendar View</button>
+      </div>
+    </div>
+
+    <section id="task-builder-card" class="card" hidden style="margin-bottom:1rem;"></section>
+    <section id="task-list-host" class="card" style="margin-bottom:1rem;"></section>
+    <section id="task-detail-host" class="card" hidden></section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module" src="../src/pages/faculty/tasks.js"></script>
+</body>
+</html>

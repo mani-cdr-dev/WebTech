@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faculty Reports — webTcinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../src/styles/main.css">
+  <link rel="stylesheet" href="../src/styles/faculty.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main id="main-content" class="container page-main">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem;">
+      <div>
+        <p class="badge-chip gold" style="margin:0 0 0.35rem;">FACULTY STUDIO · ANALYTICS &amp; GOOGLE SHEETS</p>
+        <h1 style="margin:0;font-size:clamp(1.8rem,4vw,2.75rem);">Reports, Marks &amp; Daily Sheets</h1>
+      </div>
+      <div class="faculty-toolbar faculty-no-print" style="margin:0;">
+        <select id="rep-range-select" aria-label="Date range">
+          <option value="7">Last 7 Days</option>
+          <option value="14">Last 14 Days</option>
+          <option value="30" selected>Last 30 Days</option>
+        </select>
+        <button type="button" class="btn" id="rep-print-btn">🖨 Print 1-Page Report</button>
+      </div>
+    </div>
+
+    <nav class="scene-strip faculty-no-print" id="rep-tab-strip" aria-label="Report sections">
+      <button type="button" class="scene-tab active" data-tab="sheets">Google Sheets Daily Tracker</button>
+      <button type="button" class="scene-tab" data-tab="heatmap">Mastery Heat Map</button>
+      <button type="button" class="scene-tab" data-tab="hardest">Hardest Challenges</button>
+      <button type="button" class="scene-tab" data-tab="trends">Trends &amp; Compare</button>
+      <button type="button" class="scene-tab" data-tab="risk">At-Risk</button>
+      <button type="button" class="scene-tab" data-tab="integrity">Integrity Hints</button>
+      <button type="button" class="scene-tab" data-tab="marks">Marks Export</button>
+    </nav>
+
+    <section id="rep-stage" class="card"></section>
+  </main>
+  <dialog id="rep-detail-dialog" class="cinema-dialog faculty-drawer"></dialog>
+  <footer id="site-footer"></footer>
+  <script type="module" src="../src/pages/faculty/reports.js"></script>
+</body>
+</html>

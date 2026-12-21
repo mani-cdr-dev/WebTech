@@ -20,7 +20,14 @@ import {
   stateToDbRow,
   stopCloudSync
 } from '../src/lib/progressSync.js';
-import { getAuthState, initAuth, resetAuthForTests, signOut, verifyWithStudentId } from '../src/lib/auth.js';
+import {
+  getAuthState,
+  initAuth,
+  resetAuthForTests,
+  selectUserRole,
+  signOut,
+  verifyWithStudentId
+} from '../src/lib/auth.js';
 import { setSupabaseClientForTests } from '../src/lib/supabase.js';
 
 function createMockSupabase({
@@ -335,5 +342,56 @@ describe('Supabase Sync & User-Scoped State', () => {
     await hydrateAndStartCloudSync('uid-theme');
     expect(loadState().theme).toBe('light');
     expect(mock.getStoredProgress().theme).toBe('light');
+  });
+
+  it('persists first-time role selection and restricts Faculty role to authorized emails', async () => {
+    let assignedRole = null;
+    const userEmail = 'vasuch9959@rguktn.ac.in';
+    const mock = createMockSupabase({
+      session: { user: { id: 'uid-vasu', email: userEmail } },
+      rpcHandler: async (fn, args) => {
+        if (fn === 'get_my_access_state') {
+          if (!assignedRole) {
+            return { data: { authenticated: true, assigned: false, role: null, verified: false }, error: null };
+          }
+          return {
+            data: {
+              authenticated: true,
+              assigned: true,
+              role: assignedRole,
+              verified: true,
+              faculty: { email: userEmail, full_name: 'Vasu', role: assignedRole }
+            },
+            error: null
+          };
+        }
+        if (fn === 'select_user_role') {
+          if (args.p_role === 'faculty') {
+            if (userEmail !== 'vasuch9959@rguktn.ac.in') {
+              return { data: { ok: false, reason: 'not_authorized_faculty' }, error: null };
+            }
+            assignedRole = 'admin';
+            return { data: { ok: true, role: 'admin', verified: true }, error: null };
+          }
+        }
+        return { data: null, error: null };
+      }
+    });
+
+    setSupabaseClientForTests(mock);
+    const first = await initAuth();
+    expect(first.assigned).toBe(false);
+    expect(first.role).toBeNull();
+
+    const afterSelect = await selectUserRole('faculty');
+    expect(afterSelect.assigned).toBe(true);
+    expect(afterSelect.role).toBe('admin');
+    expect(afterSelect.verified).toBe(true);
+
+    // Re-initialize on reload -> remembers role without prompting again
+    resetAuthForTests();
+    const onReload = await initAuth();
+    expect(onReload.assigned).toBe(true);
+    expect(onReload.role).toBe('admin');
   });
 });

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faculty Students — webTcinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../src/styles/main.css">
+  <link rel="stylesheet" href="../src/styles/faculty.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main id="main-content" class="container page-main">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem;">
+      <div>
+        <p class="badge-chip gold" style="margin:0 0 0.35rem;">FACULTY STUDIO · STUDENTS</p>
+        <h1 style="margin:0;font-size:clamp(1.8rem,4vw,2.75rem);">Student Directory &amp; Profiles</h1>
+      </div>
+      <div class="faculty-toolbar" style="margin:0;">
+        <button type="button" class="btn" id="stu-export-csv">Export CSV</button>
+        <button type="button" class="btn btn-gold" id="stu-export-xlsx">Export XLSX</button>
+      </div>
+    </div>
+
+    <section class="card" style="margin-bottom:1rem;">
+      <div class="faculty-toolbar">
+        <input type="search" id="stu-search" placeholder="Search roll no, name, or email..." style="flex:1;min-width:220px;">
+        <select id="stu-status-filter" aria-label="Status filter">
+          <option value="all">All Statuses</option>
+          <option value="Active today">Active today</option>
+          <option value="Signed in">Signed in</option>
+          <option value="Never signed in">Never signed in</option>
+          <option value="inactive">Inactive</option>
+        </select>
+        <select id="stu-flag-filter" aria-label="Flag filter">
+          <option value="all">All Flags</option>
+          <option value="at-risk">At-Risk Only</option>
+          <option value="integrity">Integrity Hints</option>
+        </select>
+        <details>
+          <summary class="btn" style="list-style:none;">Columns ▾</summary>
+          <div id="stu-col-chooser" class="card" style="position:absolute;z-index:20;margin-top:0.35rem;display:grid;gap:0.35rem;min-width:180px;"></div>
+        </details>
+      </div>
+
+      <div id="stu-bulk-bar" class="faculty-toolbar" hidden>
+        <span class="badge-chip gold" id="stu-bulk-count">0 selected</span>
+        <button type="button" class="btn" id="bulk-copy-emails">Copy Emails</button>
+        <button type="button" class="btn" id="bulk-export-csv">Export Selected CSV</button>
+        <button type="button" class="btn" id="bulk-activate">Set Active</button>
+        <button type="button" class="btn" id="bulk-deactivate">Set Inactive</button>
+      </div>
+
+      <p id="stu-msg" class="muted" role="status" style="margin:0 0 0.65rem;font-size:0.86rem;"></p>
+
+      <div class="faculty-table-wrap" style="max-height:65vh;">
+        <table class="faculty-table">
+          <thead id="stu-thead"></thead>
+          <tbody id="stu-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="student-detail-drawer" class="cinema-dialog faculty-drawer" aria-labelledby="drawer-stu-name"></dialog>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="../src/pages/faculty/students.js"></script>
+</body>
+</html>
