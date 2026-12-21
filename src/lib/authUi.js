@@ -11,7 +11,6 @@ import { flushPendingCloudSync, getSyncStatus, onSyncStatusChange } from './prog
 import { escapeHtml } from './ui.js';
 
 const CACHED_BADGE_KEY = 'webtcinema.cachedBadge';
-const FACULTY_PREVIEW_KEY = 'webtcinema.facultyPreview';
 
 function openDialog(dlg) {
   if (!dlg) return;
@@ -232,6 +231,7 @@ function renderGateContent(dlg, st) {
       <p class="muted" style="margin-top:0;">
         Your account (<strong>${escapeHtml(st.user.email || '')}</strong>) has no access to the dashboard.
       </p>
+      ${st.error ? `<div class="feedback-banner bad" style="margin-bottom:0.85rem;">${escapeHtml(st.error)}</div>` : ''}
       <div style="display:flex;flex-wrap:wrap;gap:0.6rem;">
         <button type="button" class="btn btn-primary" id="gate-switch-account">Sign Out / Switch Account</button>
       </div>
@@ -290,19 +290,6 @@ function writeCachedBadge(label) {
     else localStorage.removeItem(CACHED_BADGE_KEY);
   } catch {
     // Ignore restricted storage
-  }
-}
-
-function isFacultyPreviewEnabled() {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('preview') === 'student') {
-      sessionStorage.setItem(FACULTY_PREVIEW_KEY, '1');
-      return true;
-    }
-    return sessionStorage.getItem(FACULTY_PREVIEW_KEY) === '1';
-  } catch {
-    return false;
   }
 }
 
@@ -377,9 +364,11 @@ export function mountAuthGate(pageId) {
     }
 
     if (st.verified) {
-      // Redirect verified Faculty/Admin users to the Faculty Dashboard unless intentionally previewing Student Studio
-      if ((st.role === 'admin' || st.role === 'faculty') && !isFacultyPreviewEnabled()) {
+      // Redirect Faculty/Admin accounts straight to the Faculty Dashboard with zero Student access/view
+      if (st.role === 'admin' || st.role === 'faculty') {
         writeCachedBadge(st.faculty?.full_name || 'Faculty');
+        setMainLocked(true);
+        closeDialog(dlg);
         window.location.replace('./faculty/index.html');
         return;
       }

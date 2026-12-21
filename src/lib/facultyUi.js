@@ -212,7 +212,6 @@ export async function initFacultyShell(pageId, onReady) {
             ${classes.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === selectedClassId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
           </select>
           <button type="button" class="btn" id="fac-theme-btn">☀️ Light</button>
-          <a href="../index.html?preview=student" class="btn btn-beam" title="Preview Student Studio">Student View</a>
           <button type="button" class="btn btn-primary" id="fac-signout-btn">Sign Out</button>
         </div>
       </div>

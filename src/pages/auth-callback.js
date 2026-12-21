@@ -59,6 +59,21 @@ async function handleCallback() {
     return;
   }
 
+  try {
+    const { data: access } = await supabase.rpc('get_my_access_state');
+    if (access?.verified && (access.role === 'admin' || access.role === 'faculty')) {
+      try {
+        sessionStorage.removeItem(RETURN_TO_STORAGE_KEY);
+      } catch {
+        // Ignore storage issues
+      }
+      window.location.replace(new URL('./faculty/index.html', window.location.href).href);
+      return;
+    }
+  } catch {
+    // Fall through to normal return URL if access RPC is unavailable
+  }
+
   window.location.replace(getSafeReturnUrl());
 }
 

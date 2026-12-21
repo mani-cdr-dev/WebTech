@@ -394,4 +394,47 @@ describe('Supabase Sync & User-Scoped State', () => {
     expect(onReload.assigned).toBe(true);
     expect(onReload.role).toBe('admin');
   });
+
+  it('auto-provisions vasuch9959@rguktn.ac.in directly to Faculty/Admin without student access or fallback to student verification', async () => {
+    const adminMock = createMockSupabase({
+      session: { user: { id: 'uid-vasu-direct', email: 'vasuch9959@rguktn.ac.in' } },
+      rpcHandler: async (fn) => {
+        if (fn === 'get_my_access_state') {
+          return {
+            data: {
+              authenticated: true,
+              assigned: true,
+              role: 'admin',
+              verified: true,
+              faculty: { email: 'vasuch9959@rguktn.ac.in', full_name: 'Vasu', role: 'admin' }
+            },
+            error: null
+          };
+        }
+        return { data: null, error: null };
+      }
+    });
+
+    setSupabaseClientForTests(adminMock);
+    const directState = await initAuth();
+    expect(directState.assigned).toBe(true);
+    expect(directState.role).toBe('admin');
+    expect(directState.verified).toBe(true);
+    expect(directState.profile).toBeNull();
+
+    // If database RPC has not been updated yet, admin email must NOT fall back to student verification
+    resetAuthForTests();
+    const unmigratedMock = createMockSupabase({
+      session: { user: { id: 'uid-vasu-direct', email: 'vasuch9959@rguktn.ac.in' } },
+      rpcHandler: async () => ({
+        data: null,
+        error: { message: 'Could not find the function public.get_my_access_state' }
+      })
+    });
+    setSupabaseClientForTests(unmigratedMock);
+    const guarded = await initAuth();
+    expect(guarded.role).toBe('none');
+    expect(guarded.verified).toBe(false);
+    expect(guarded.reason).toBe('schema_update_required');
+  });
 });

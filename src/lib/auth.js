@@ -4,6 +4,7 @@ import { clearUserLocalCache } from './state.js';
 import { startStudentTelemetry, stopStudentTelemetry } from './telemetry.js';
 
 export const RETURN_TO_STORAGE_KEY = 'webtcinema.authReturnTo';
+const ADMIN_FACULTY_EMAIL = 'vasuch9959@rguktn.ac.in';
 
 let currentPageId = 'index';
 
@@ -65,6 +66,8 @@ export function mapVerificationReason(reason) {
       return 'Your Google account is not authorized as Faculty. Sign in with an authorized faculty email or choose Student.';
     case 'faculty_revoked':
       return 'Your account no longer has access to the Faculty Dashboard.';
+    case 'faculty_account_only':
+      return 'This account is registered as Faculty and uses the Faculty Dashboard directly.';
     default:
       return reason ? `Verification could not be completed (${reason}).` : '';
   }
@@ -210,11 +213,57 @@ async function resolveVerificationForSession(session, studentId = null) {
     }
 
     // Fallback for test mocks or pre-RBAC SQL that only implement verify_student_account
+    const sessionEmail = String(session.user.email || '').trim().toLowerCase();
+    const isMissingAccessRpc = accessRes?.error
+      && String(accessRes.error.message || '').toLowerCase().includes('get_my_access_state');
+
     if (!accessRes || (!accessRes.data && !accessRes.error) || (accessRes.data && !('assigned' in accessRes.data) && 'verified' in accessRes.data)) {
+      if (sessionEmail === ADMIN_FACULTY_EMAIL) {
+        stopCloudSync();
+        stopStudentTelemetry();
+        authState = {
+          configured: true,
+          loading: false,
+          session,
+          user: session.user,
+          role: 'none',
+          assigned: true,
+          profile: null,
+          faculty: null,
+          rosterStudentId: null,
+          verified: false,
+          reason: 'schema_update_required',
+          error: 'Faculty schema not activated yet. Run the latest supabase/schema.sql in Supabase SQL Editor.',
+          hydratedChanged: false
+        };
+        notify();
+        return getAuthState();
+      }
       return verifyStudentAndHydrate(supabase, session, null);
     }
     if (accessRes.error) {
-      if (String(accessRes.error.message || '').toLowerCase().includes('get_my_access_state')) {
+      if (isMissingAccessRpc) {
+        if (sessionEmail === ADMIN_FACULTY_EMAIL) {
+          stopCloudSync();
+          stopStudentTelemetry();
+          authState = {
+            configured: true,
+            loading: false,
+            session,
+            user: session.user,
+            role: 'none',
+            assigned: true,
+            profile: null,
+            faculty: null,
+            rosterStudentId: null,
+            verified: false,
+            reason: 'schema_update_required',
+            error: 'Faculty schema not activated yet. Run the latest supabase/schema.sql in Supabase SQL Editor.',
+            hydratedChanged: false
+          };
+          notify();
+          return getAuthState();
+        }
         return verifyStudentAndHydrate(supabase, session, null);
       }
       stopCloudSync();

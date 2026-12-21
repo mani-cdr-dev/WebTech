@@ -1,5 +1,6 @@
 import { getSupabaseClient } from './supabase.js';
 import { registerTelemetryHandler } from './state.js';
+import { MODULE_SCENES } from '../services/catalog.js';
 import { evaluateTask } from '../services/rules.js';
 
 let activePageId = 'index';
@@ -158,7 +159,8 @@ async function handleTelemetryEvent(evt) {
   try {
     if (evt.kind === 'scene') {
       const mod = STATE_KEY_TO_MODULE[evt.moduleKey] || PAGE_TO_MODULE[activePageId] || evt.moduleKey;
-      const scene = String((evt.sceneIndex ?? 0) + 1);
+      const idx = evt.sceneIndex ?? 0;
+      const scene = String(MODULE_SCENES[mod]?.[idx]?.id || (idx + 1));
       await supabase.from('student_scene_progress').upsert(
         {
           student_id: activeRosterStudentId,

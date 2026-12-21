@@ -74,3 +74,19 @@ on conflict (student_id) do update
       full_name = excluded.full_name,
       batch = excluded.batch,
       is_active = excluded.is_active;
+
+-- Link any unassigned seeded students to the default class ('N23 CSE')
+do $$
+declare
+  v_default_class_id uuid;
+begin
+  select id into v_default_class_id from public.classes order by created_at asc limit 1;
+  if v_default_class_id is null then
+    insert into public.classes (name, year, section, term, archived)
+    values ('N23 CSE', 'E2', 'CSE', '2026-27', false)
+    returning id into v_default_class_id;
+  end if;
+  update public.allowed_students
+  set class_id = v_default_class_id
+  where class_id is null;
+end $$;

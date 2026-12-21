@@ -197,6 +197,16 @@ begin
   from auth.users u
   where u.id = v_uid;
 
+  -- Active faculty/admin emails never receive student verification/access
+  if exists (
+    select 1
+    from public.faculty_members f
+    where f.active = true
+      and (f.user_id = v_uid or lower(btrim(f.email, E' \t\r\n')) = lower(btrim(coalesce(v_email, ''), E' \t\r\n')))
+  ) then
+    return jsonb_build_object('verified', false, 'reason', 'faculty_account_only');
+  end if;
+
   -- Ensure profile row exists even if user signed up before schema ran
   insert into public.student_profiles (id, email, full_name, avatar_url)
   values (v_uid, coalesce(v_email, ''), v_name, v_avatar)
@@ -469,7 +479,21 @@ insert into public.user_roles (user_id, email, role, verified)
 select id, email, 'student', true
 from public.student_profiles
 where is_verified = true
+  and not exists (
+    select 1 from public.faculty_members f
+    where f.active = true
+      and lower(btrim(f.email, E' \t\r\n')) = lower(btrim(public.student_profiles.email, E' \t\r\n'))
+  )
 on conflict (user_id) do nothing;
+
+-- Ensure active faculty accounts never retain a student role
+update public.user_roles ur
+set role = f.role,
+    verified = true
+from public.faculty_members f
+where f.active = true
+  and lower(btrim(ur.email, E' \t\r\n')) = lower(btrim(f.email, E' \t\r\n'))
+  and (ur.role is distinct from f.role or ur.verified is not true);
 
 -- 7. Roster Imports
 create table if not exists public.roster_imports (
@@ -715,27 +739,23 @@ begin
 
   select * into v_profile from public.student_profiles where id = v_uid;
 
-  -- If user has already chosen Faculty/Admin role, ensure they remain authorized
-  if v_role_row.user_id is not null and v_role_row.role in ('admin', 'faculty') then
-    if v_faculty.id is null then
-      return jsonb_build_object(
-        'authenticated', true,
-        'email', v_email,
-        'name', v_name,
-        'avatar_url', v_avatar,
-        'assigned', true,
-        'role', 'none',
-        'verified', false,
-        'reason', 'faculty_revoked'
-      );
-    end if;
-
+  -- Authorized active Faculty/Admin emails are automatically provisioned directly to the Faculty Dashboard
+  -- without prompting for role selection or granting student view
+  if v_faculty.id is not null then
     update public.faculty_members
     set user_id = coalesce(user_id, v_uid)
     where id = v_faculty.id;
 
-    if v_role_row.role <> v_faculty.role then
-      update public.user_roles set role = v_faculty.role, verified = true where user_id = v_uid;
+    insert into public.user_roles (user_id, email, role, verified)
+    values (v_uid, coalesce(v_email, v_faculty.email), v_faculty.role, true)
+    on conflict (user_id) do update
+      set email = excluded.email,
+          role = excluded.role,
+          verified = true;
+
+    if v_role_row.user_id is null or v_role_row.role not in ('admin', 'faculty') then
+      insert into public.audit_logs (by_user, by_email, action, target, details)
+      values (v_uid, coalesce(v_email, v_faculty.email), 'faculty_role_activated', v_faculty.email, jsonb_build_object('role', v_faculty.role, 'auto', true));
     end if;
 
     return jsonb_build_object(
@@ -747,6 +767,20 @@ begin
       'role', v_faculty.role,
       'verified', true,
       'faculty', to_jsonb(v_faculty)
+    );
+  end if;
+
+  -- If user previously held Faculty/Admin role but was deactivated or removed, deny dashboard access
+  if v_role_row.user_id is not null and v_role_row.role in ('admin', 'faculty') then
+    return jsonb_build_object(
+      'authenticated', true,
+      'email', v_email,
+      'name', v_name,
+      'avatar_url', v_avatar,
+      'assigned', true,
+      'role', 'none',
+      'verified', false,
+      'reason', 'faculty_revoked'
     );
   end if;
 
@@ -842,6 +876,21 @@ begin
   end if;
 
   if lower(trim(coalesce(p_role, ''))) = 'student' then
+    select * into v_faculty
+    from public.faculty_members
+    where active = true
+      and (user_id = v_uid or lower(btrim(email, E' \t\r\n')) = lower(btrim(coalesce(v_email, ''), E' \t\r\n')))
+    limit 1;
+
+    if found then
+      return jsonb_build_object(
+        'ok', false,
+        'role', v_faculty.role,
+        'reason', 'faculty_account_only',
+        'message', 'This account is registered as Faculty and redirects directly to the Faculty Dashboard.'
+      );
+    end if;
+
     insert into public.user_roles (user_id, email, role, verified)
     values (v_uid, coalesce(v_email, ''), 'student', false)
     on conflict (user_id) do update
@@ -942,7 +991,11 @@ as $$
     from public.tasks t, target_date td
     where t.published = true
       and t.task_date = td.d
-      and (p_class_id is null or p_class_id = any(t.class_ids))
+      and (
+        p_class_id is null
+        or coalesce(array_length(t.class_ids, 1), 0) = 0
+        or p_class_id = any(t.class_ids)
+      )
   ),
   student_day_attempts as (
     select
@@ -982,7 +1035,7 @@ as $$
   from active_tasks t
   join public.allowed_students s
     on s.status = 'active'
-   and s.class_id = any(t.class_ids)
+   and (coalesce(array_length(t.class_ids, 1), 0) = 0 or s.class_id = any(t.class_ids))
    and (p_class_id is null or s.class_id = p_class_id)
   left join public.classes c on c.id = s.class_id
   left join public.task_completions tc on tc.task_id = t.id and tc.student_id = s.id
@@ -1042,7 +1095,11 @@ begin
     from public.tasks t, target_date td
     where t.published = true
       and t.task_date = td.d
-      and (p_class_id is null or p_class_id = any(t.class_ids))
+      and (
+        p_class_id is null
+        or coalesce(array_length(t.class_ids, 1), 0) = 0
+        or p_class_id = any(t.class_ids)
+      )
   ),
   student_day_attempts as (
     select
@@ -1082,7 +1139,7 @@ begin
   from active_tasks t
   join public.allowed_students s
     on s.status = 'active'
-   and s.class_id = any(t.class_ids)
+   and (coalesce(array_length(t.class_ids, 1), 0) = 0 or s.class_id = any(t.class_ids))
    and (p_class_id is null or s.class_id = p_class_id)
   left join public.classes c on c.id = s.class_id
   left join public.task_completions tc on tc.task_id = t.id and tc.student_id = s.id
