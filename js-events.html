@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Events &amp; Triggers — webTcinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main id="main-content" class="container page-main">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem;">
+      <div>
+        <p class="badge-chip gold" style="margin:0 0 0.35rem;">REEL 06 · EVENTS &amp; TRIGGERS</p>
+        <h1 style="margin:0;font-size:clamp(2rem, 4vw, 3rem);">Events &amp; Triggers</h1>
+        <p class="muted" style="margin:0.25rem 0 0;">Listeners, Event Catalog, Capture/Bubble Theatre, Delegation, Synthetic Triggers (<code>isTrusted: false</code>) &amp; Patterns.</p>
+      </div>
+      <div id="ev-reels"></div>
+    </div>
+
+    <div id="js-curriculum-strip" class="scene-strip" aria-label="JavaScript Curriculum Map"></div>
+    <nav class="scene-strip" id="ev-scene-strip" aria-label="Events Scenes"></nav>
+
+    <div class="scene-strip" id="ev-mode-strip" aria-label="Events Modes">
+      <button type="button" class="scene-tab active" data-mode="predict">1. Predict Events (22)</button>
+      <button type="button" class="scene-tab" data-mode="flow">2. Event Flow Theatre</button>
+      <button type="button" class="scene-tab" data-mode="scramble">3. Event Scramble</button>
+      <button type="button" class="scene-tab" data-mode="sorter">4. Event Sorter</button>
+      <button type="button" class="scene-tab" data-mode="match">5. Trigger Match</button>
+      <button type="button" class="scene-tab" data-mode="lab">6. Event &amp; Trigger Lab</button>
+      <button type="button" class="scene-tab" data-mode="bug">7. Bug Reel (4)</button>
+    </div>
+
+    <section id="ev-stage" class="card"></section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="./src/pages/js-events.js"></script>
+</body>
+</html>

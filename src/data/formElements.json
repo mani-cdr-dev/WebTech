@@ -1,0 +1,114 @@
+[
+  {
+    "id": "form",
+    "tag": "<form>",
+    "name": "form",
+    "description": "Container that collects controls and submits them.",
+    "attributes": ["action", "method", "target", "enctype", "autocomplete", "novalidate", "accept-charset", "name"],
+    "example": "<form action='/subscribe' method='post'>...</form>"
+  },
+  {
+    "id": "input",
+    "tag": "<input>",
+    "name": "input",
+    "description": "Void element; behaviour is chosen by its type attribute.",
+    "attributes": ["type", "name", "id", "value", "disabled", "form", "autofocus"],
+    "example": "<input type='email' name='email' required>"
+  },
+  {
+    "id": "label",
+    "tag": "<label>",
+    "name": "label",
+    "description": "Caption tied to a control with for = the control's id, or by wrapping it.",
+    "attributes": ["for"],
+    "example": "<label for='n'>Name</label><input id='n' name='n'>"
+  },
+  {
+    "id": "textarea",
+    "tag": "<textarea>",
+    "name": "textarea",
+    "description": "Multi-line plain-text control.",
+    "attributes": ["rows", "cols", "name", "placeholder", "required", "readonly", "disabled", "maxlength", "minlength", "autocomplete", "autofocus", "wrap", "form"],
+    "example": "<textarea name='msg' rows='4' cols='40' maxlength='200'></textarea>"
+  },
+  {
+    "id": "select",
+    "tag": "<select>",
+    "name": "select",
+    "description": "Drop-down or list box of options.",
+    "attributes": ["name", "multiple", "size", "required", "disabled", "autocomplete", "autofocus", "form"],
+    "example": "<select name='city'><option value='vja'>Vijayawada</option></select>"
+  },
+  {
+    "id": "option",
+    "tag": "<option>",
+    "name": "option",
+    "description": "One choice inside <select>, <optgroup>, or <datalist>.",
+    "attributes": ["value", "selected", "disabled", "label"],
+    "example": "<option value='vja'>Vijayawada</option>"
+  },
+  {
+    "id": "optgroup",
+    "tag": "<optgroup>",
+    "name": "optgroup",
+    "description": "Labelled group of options (label is required; disabled allowed).",
+    "attributes": ["label", "disabled"],
+    "example": "<optgroup label='Evening'><option value='7'>7 PM</option></optgroup>"
+  },
+  {
+    "id": "button",
+    "tag": "<button>",
+    "name": "button",
+    "description": "Clickable button. type is submit (default), reset, or button.",
+    "attributes": ["type", "name", "value", "disabled", "form", "formaction", "formmethod", "formenctype", "formnovalidate", "formtarget", "autofocus"],
+    "example": "<button type='submit'>Send</button>"
+  },
+  {
+    "id": "fieldset",
+    "tag": "<fieldset>",
+    "name": "fieldset",
+    "description": "Groups related controls together.",
+    "attributes": ["disabled", "name", "form"],
+    "example": "<fieldset><legend>Ticket</legend></fieldset>"
+  },
+  {
+    "id": "legend",
+    "tag": "<legend>",
+    "name": "legend",
+    "description": "Caption of a <fieldset>; must be its first child.",
+    "attributes": [],
+    "example": "<legend>Ticket</legend>"
+  },
+  {
+    "id": "datalist",
+    "tag": "<datalist>",
+    "name": "datalist",
+    "description": "Suggestion list connected via an input's list attribute; contains <option> elements.",
+    "attributes": ["id"],
+    "example": "<datalist id='cities'><option value='Vijayawada'></option></datalist>"
+  },
+  {
+    "id": "output",
+    "tag": "<output>",
+    "name": "output",
+    "description": "Shows the result of a calculation or user action.",
+    "attributes": ["for", "form", "name"],
+    "example": "<output name='total' for='a b'>0</output>"
+  },
+  {
+    "id": "progress",
+    "tag": "<progress>",
+    "name": "progress",
+    "description": "Displays completion progress of a task.",
+    "attributes": ["value", "max"],
+    "example": "<progress value='40' max='100'></progress>"
+  },
+  {
+    "id": "meter",
+    "tag": "<meter>",
+    "name": "meter",
+    "description": "Scalar measurement within a known range (not task progress).",
+    "attributes": ["value", "min", "max", "low", "high", "optimum"],
+    "example": "<meter value='0.7' min='0' max='1' low='0.3' high='0.8' optimum='1'></meter>"
+  }
+]

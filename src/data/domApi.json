@@ -1,0 +1,66 @@
+{
+  "categories": [
+    {
+      "group": "Select",
+      "items": [
+        { "name": "document.getElementById(id)", "does": "Finds the unique element with matching id", "returns": "Element or null", "example": "document.getElementById('shows')" },
+        { "name": "getElementsByClassName(name)", "does": "Selects all descendants with the given class name", "returns": "Live HTMLCollection", "example": "shows.getElementsByClassName('show')" },
+        { "name": "getElementsByTagName(tag)", "does": "Selects all descendants with the given tag name", "returns": "Live HTMLCollection", "example": "document.getElementsByTagName('li')" },
+        { "name": "querySelector(sel)", "does": "Finds the first element matching a CSS selector", "returns": "Element or null", "example": "document.querySelector('.show')" },
+        { "name": "querySelectorAll(sel)", "does": "Finds all elements matching a CSS selector", "returns": "Static NodeList", "example": "document.querySelectorAll('.show')" },
+        { "name": "el.closest(sel)", "does": "Walks up ancestors (including el) for nearest selector match", "returns": "Element or null", "example": "e.target.closest('li')" },
+        { "name": "el.matches(sel)", "does": "Tests whether el itself matches a CSS selector", "returns": "boolean", "example": "el.matches('li.active')" }
+      ]
+    },
+    {
+      "group": "Node Types & Traverse",
+      "items": [
+        { "name": "node.nodeType", "does": "Numeric node kind: 1 Element, 3 Text, 8 Comment, 9 Document, 11 Fragment", "returns": "number", "example": "document.body.nodeType // 1" },
+        { "name": "el.children", "does": "Direct child elements only (excludes text/comments)", "returns": "Live HTMLCollection", "example": "shows.children" },
+        { "name": "node.childNodes", "does": "All direct child nodes including whitespace text & comments", "returns": "Live NodeList", "example": "shows.childNodes" },
+        { "name": "el.parentElement", "does": "Parent element (null if parent is Document)", "returns": "Element or null", "example": "li.parentElement" },
+        { "name": "el.firstElementChild / lastElementChild", "does": "First or last direct child Element", "returns": "Element or null", "example": "shows.firstElementChild" },
+        { "name": "el.nextElementSibling / previousElementSibling", "does": "Adjacent sibling Element (skips whitespace text nodes)", "returns": "Element or null", "example": "li.nextElementSibling" },
+        { "name": "parent.contains(node)", "does": "Checks if node is a descendant of parent (or parent itself)", "returns": "boolean", "example": "list.contains(item)" }
+      ]
+    },
+    {
+      "group": "Create, Insert & Remove",
+      "items": [
+        { "name": "document.createElement(tag)", "does": "Creates a new detached HTML Element", "returns": "Element", "example": "document.createElement('li')" },
+        { "name": "document.createTextNode(text)", "does": "Creates a plain text node (no HTML parsing)", "returns": "Text", "example": "document.createTextNode('Dune')" },
+        { "name": "document.createDocumentFragment()", "does": "Creates a lightweight container to batch DOM insertions", "returns": "DocumentFragment", "example": "const frag = document.createDocumentFragment()" },
+        { "name": "el.cloneNode(deep)", "does": "Clones node shallowly (false) or with all descendants (true)", "returns": "Node", "example": "tpl.content.cloneNode(true)" },
+        { "name": "parent.append(...nodesOrStrings)", "does": "Inserts nodes or text at the end of parent (moves existing nodes)", "returns": "undefined", "example": "shows.append(li)" },
+        { "name": "parent.prepend(...nodesOrStrings)", "does": "Inserts nodes or text at the start of parent", "returns": "undefined", "example": "shows.prepend(li)" },
+        { "name": "el.before(...) / el.after(...)", "does": "Inserts sibling nodes/strings immediately before or after el", "returns": "undefined", "example": "h2.after(p)" },
+        { "name": "parent.appendChild(node)", "does": "Appends a single Node to parent", "returns": "The appended Node", "example": "box.appendChild(span)" },
+        { "name": "el.insertAdjacentHTML(pos, html)", "does": "Parses HTML at beforebegin / afterbegin / beforeend / afterend", "returns": "undefined", "example": "box.insertAdjacentHTML('afterbegin', '<h1>T</h1>')" },
+        { "name": "el.remove()", "does": "Removes el from its parent in the DOM", "returns": "undefined", "example": "card.remove()" },
+        { "name": "parent.replaceChildren(...nodes)", "does": "Replaces all children of parent (call with no args to empty)", "returns": "undefined", "example": "shows.replaceChildren()" }
+      ]
+    },
+    {
+      "group": "Content, Attributes & Classes",
+      "items": [
+        { "name": "el.textContent", "does": "Reads/writes raw text without HTML parsing (XSS-safe)", "returns": "string", "example": "p.textContent = userInput" },
+        { "name": "el.innerText", "does": "Reads layout-aware rendered text (browser-only, triggers reflow)", "returns": "string", "example": "el.innerText" },
+        { "name": "el.innerHTML", "does": "Parses/serialises HTML markup (NEVER pass untrusted user input)", "returns": "string", "example": "box.innerHTML" },
+        { "name": "getAttribute / setAttribute / toggleAttribute", "does": "Reads/writes HTML attributes (initial markup state)", "returns": "string | null | boolean", "example": "el.toggleAttribute('hidden')" },
+        { "name": "el.dataset", "does": "Maps data-* attributes to camelCase properties (always strings)", "returns": "DOMStringMap", "example": "el.dataset.seatNo" },
+        { "name": "el.classList.add/remove/toggle/contains", "does": "Manages CSS classes cleanly (toggle returns new boolean state)", "returns": "undefined | boolean", "example": "el.classList.toggle('selected')" },
+        { "name": "getComputedStyle(el)", "does": "Reads final resolved CSS styles after cascade", "returns": "CSSStyleDeclaration", "example": "getComputedStyle(el).getPropertyValue('color')" }
+      ]
+    },
+    {
+      "group": "Forms, Geometry & Observers",
+      "items": [
+        { "name": "new FormData(form)", "does": "Collects all named form control values", "returns": "FormData", "example": "new FormData(f).get('email')" },
+        { "name": "input.validity / checkValidity()", "does": "Inspects HTML constraint validation flags (typeMismatch, valueMissing...)", "returns": "ValidityState / boolean", "example": "input.checkValidity()" },
+        { "name": "el.getBoundingClientRect()", "does": "Returns element viewport size and position (browser layout only)", "returns": "DOMRect", "example": "el.getBoundingClientRect()" },
+        { "name": "MutationObserver", "does": "Watches DOM mutations and delivers batched records as microtasks", "returns": "MutationObserver", "example": "mo.observe(el, { attributes: true })" },
+        { "name": "IntersectionObserver / ResizeObserver", "does": "Observes viewport visibility or element box resizing", "returns": "Observer instance", "example": "io.observe(card)" }
+      ]
+    }
+  ]
+}

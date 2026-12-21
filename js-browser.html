@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browser &amp; Async — webTcinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main id="main-content" class="container page-main">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem;">
+      <div>
+        <p class="badge-chip gold" style="margin:0 0 0.35rem;">REEL 09 · BROWSER &amp; ASYNC</p>
+        <h1 style="margin:0;font-size:clamp(2rem, 4vw, 3rem);">Browser &amp; Async</h1>
+        <p class="muted" style="margin:0.25rem 0 0;">BOM &amp; URL, Web Storage (shimmed), Timers &amp; Event Loop, Promises, async/await, fetch (mocked), Classes, <code>this</code>, RegExp &amp; ES Modules.</p>
+      </div>
+      <div id="br-reels"></div>
+    </div>
+
+    <div id="js-curriculum-strip" class="scene-strip" aria-label="JavaScript Curriculum Map"></div>
+    <nav class="scene-strip" id="br-scene-strip" aria-label="Browser & Async Scenes"></nav>
+
+    <div class="scene-strip" id="br-mode-strip" aria-label="Browser Modes">
+      <button type="button" class="scene-tab active" data-mode="predict">1. Predict Browser &amp; Async (18)</button>
+      <button type="button" class="scene-tab" data-mode="modules">2. ES Modules Syntax Assembler</button>
+      <button type="button" class="scene-tab" data-mode="bom">3. BOM &amp; Storage Guide</button>
+    </div>
+
+    <section id="br-stage" class="card"></section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="./src/pages/js-browser.js"></script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+{
+  "predictChallenges": [
+    { "id": "sc-01", "level": 1, "mode": "function", "code": "var a = 1; { var a = 2; } console.log(a);", "expected": ["2"], "explanation": "var is function-scoped and ignores bare {} blocks, so the inner var a overwrites the outer a." },
+    { "id": "sc-02", "level": 1, "mode": "function", "code": "let b = 1; { let b = 2; console.log(b); } console.log(b);", "expected": ["2", "1"], "explanation": "let is block-scoped. The inner b shadows the outer b inside {} and leaves the outer b untouched." },
+    { "id": "sc-03", "level": 1, "mode": "function", "code": "if (true) { let c = 5; } console.log(c);", "expectedError": "ReferenceError: c is not defined", "explanation": "let c exists only inside the if block and throws ReferenceError outside." },
+    { "id": "sc-04", "level": 1, "mode": "function", "code": "if (true) { var d = 5; } console.log(d);", "expected": ["5"], "explanation": "var ignores the if block and leaks into the enclosing function/global scope." },
+    { "id": "sc-05", "level": 1, "mode": "function", "code": "const e = 10; e = 20; console.log(e);", "expectedError": "TypeError: Assignment to constant variable.", "explanation": "const variables cannot be reassigned." },
+    { "id": "sc-06", "level": 1, "mode": "function", "code": "const f = { n: 1 }; f.n = 2; console.log(f.n);", "expected": ["2"], "explanation": "const prevents reassigning the binding f, not mutating properties of the object it references." },
+    { "id": "sc-07", "level": 1, "mode": "function", "code": "console.log(g); var g = 7;", "expected": ["undefined"], "explanation": "var g is hoisted and initialised to undefined before line 1 runs." },
+    { "id": "sc-08", "level": 2, "mode": "function", "code": "console.log(h); let h = 7;", "expectedError": "ReferenceError: Cannot access 'h' before initialization", "explanation": "let h is hoisted into the Temporal Dead Zone (TDZ) until its declaration runs." },
+    { "id": "sc-09", "level": 1, "mode": "function", "code": "function show() { var k = 1; } show(); console.log(typeof k);", "expected": ["undefined"], "explanation": "var k is scoped inside show(); typeof on an undeclared name safely returns 'undefined'." },
+    { "id": "sc-10", "level": 2, "mode": "function", "code": "function m() { var inner = 'in'; console.log(inner); } m(); console.log(inner);", "expected": ["in"], "expectedError": "ReferenceError: inner is not defined", "explanation": "First m() logs 'in', then reading inner outside m() throws ReferenceError." },
+    { "id": "sc-11", "level": 2, "mode": "function", "code": "for (var i = 0; i < 3; i++) {} console.log(i);", "expected": ["3"], "explanation": "var i leaks out of the for loop with its final incremented value 3." },
+    { "id": "sc-12", "level": 2, "mode": "function", "code": "for (let j = 0; j < 3; j++) {} console.log(typeof j);", "expected": ["undefined"], "explanation": "let j is scoped to the for loop; outside it, typeof j is 'undefined'." },
+    { "id": "sc-13", "level": 3, "mode": "function", "asyncWaitMs": 80, "code": "for (var i = 0; i < 3; i++) { setTimeout(() => console.log(i), 0); }", "expected": ["3", "3", "3"], "explanation": "All three callbacks close over the single shared var i, which reaches 3 before timers fire." },
+    { "id": "sc-14", "level": 3, "mode": "function", "asyncWaitMs": 80, "code": "for (let i = 0; i < 3; i++) { setTimeout(() => console.log(i), 0); }", "expected": ["0", "1", "2"], "explanation": "let creates a fresh binding per loop iteration, so each callback sees 0, 1, 2." },
+    { "id": "sc-15", "level": 2, "mode": "function", "code": "let x = 'global'; function test() { let x = 'local'; console.log(x); } test(); console.log(x);", "expected": ["local", "global"], "explanation": "test() sees its own local x, then outer log sees the outer x." },
+    { "id": "sc-16", "level": 1, "mode": "function", "code": "var a = 1; var a = 2; console.log(a);", "expected": ["2"], "explanation": "var permits redeclaration in the same scope." },
+    { "id": "sc-17", "level": 2, "mode": "function", "code": "let a = 1; let a = 2; console.log(a);", "expectedError": "SyntaxError: Identifier 'a' has already been declared", "explanation": "Redeclaring a let variable in the same scope is a SyntaxError before any line runs." },
+    { "id": "sc-18", "level": 3, "mode": "function", "code": "function leak() { oops = 42; } leak(); console.log(oops);", "expected": ["42"], "explanation": "In sloppy mode, assigning to an undeclared identifier creates an implicit global." },
+    { "id": "sc-19", "level": 3, "mode": "function", "code": "'use strict'; function leak() { oops = 42; } leak(); console.log(oops);", "expectedError": "ReferenceError: oops is not defined", "explanation": "In strict mode, assigning to an undeclared identifier throws ReferenceError." },
+    { "id": "sc-20", "level": 2, "mode": "function", "code": "console.log(add(2, 3)); function add(a, b) { return a + b; }", "expected": ["5"], "explanation": "Function declarations are fully hoisted and can be called before they appear." },
+    { "id": "sc-21", "level": 3, "mode": "function", "code": "console.log(typeof sub); var sub = function () {};", "expected": ["undefined"], "explanation": "Only the var sub binding is hoisted (as undefined), not the function expression assignment." },
+    { "id": "sc-22", "level": 3, "mode": "function", "code": "sub(); var sub = function () {};", "expectedError": "TypeError: sub is not a function", "explanation": "sub is undefined when called, so invoking undefined() throws TypeError." },
+    { "id": "sc-23", "level": 3, "mode": "function", "code": "function makeCounter() { let count = 0; return function () { count++; return count; }; } const c1 = makeCounter(); console.log(c1(), c1()); const c2 = makeCounter(); console.log(c2());", "expected": ["1 2", "1"], "explanation": "Each makeCounter() call creates an independent closure with its own count." },
+    { "id": "sc-24", "level": 2, "mode": "function", "code": "for (const n of [1, 2, 3]) { console.log(n); }", "expected": ["1", "2", "3"], "explanation": "for...of creates a fresh const binding on every iteration, so const works cleanly." },
+    { "id": "sc-25", "level": 3, "mode": "function", "code": "for (const i = 0; i < 2; i++) { console.log(i); }", "expected": ["0"], "expectedError": "TypeError: Assignment to constant variable.", "explanation": "Classic for loops reuse one binding; i++ attempts to reassign const i after logging 0." },
+    { "id": "sc-26", "level": 3, "mode": "function", "code": "console.log(typeof z); let z = 1;", "expectedError": "ReferenceError: Cannot access 'z' before initialization", "explanation": "Even typeof throws ReferenceError when the variable is in the Temporal Dead Zone." },
+    { "id": "sc-27", "level": 2, "mode": "function", "code": "const outer = 'O'; function a() { const mid = 'M'; function b() { const inner = 'I'; console.log(outer, mid, inner); } b(); } a();", "expected": ["O M I"], "explanation": "The lexical scope chain lets inner function b() read mid and outer." },
+    { "id": "sc-28", "level": 2, "mode": "function", "code": "function p() { const secret = 1; } p(); console.log(typeof secret);", "expected": ["undefined"], "explanation": "const secret is local to p(), so typeof secret outside returns 'undefined'." },
+    { "id": "sc-29", "level": 3, "mode": "function", "code": "var n = 'global'; function f() { console.log(n); var n = 'local'; } f();", "expected": ["undefined"], "explanation": "Local var n is hoisted to the top of f(), shadowing global n with undefined." },
+    { "id": "sc-30", "level": 3, "mode": "function", "code": "let n = 'global'; function f() { console.log(n); let n = 'local'; } f();", "expectedError": "ReferenceError: Cannot access 'n' before initialization", "explanation": "Local let n shadows global n for the entire function, putting line 1 in TDZ." },
+    { "id": "sc-31", "level": 2, "mode": "function", "code": "(function () { var secret = 's'; })(); console.log(typeof secret);", "expected": ["undefined"], "explanation": "An IIFE traps var secret inside its own function scope." },
+    { "id": "sc-32", "level": 2, "mode": "function", "code": "const arr = [1]; arr.push(2); console.log(arr.length);", "expected": ["2"], "explanation": "const locks the reference, while push mutates the array contents." },
+    { "id": "sc-33", "level": 3, "mode": "script", "code": "var v = 1; let w = 2; console.log(window.v, window.w);", "expected": ["1 undefined"], "explanation": "Top-level var in a classic script attaches to window, whereas let does not." },
+    { "id": "sc-34", "level": 2, "mode": "function", "code": "try { throw new Error('boom'); } catch (err) { var kept = err.message; } console.log(kept);", "expected": ["boom"], "explanation": "var kept ignores the catch block scope, though err itself is block-scoped to catch." },
+    { "id": "sc-35", "level": 3, "mode": "function", "code": "const o = { n: 1 }; Object.freeze(o); o.n = 2; console.log(o.n);", "expected": ["1"], "explanation": "Object.freeze makes properties non-writable; in sloppy mode the assignment is silently ignored (strict mode throws TypeError)." }
+  ],
+  "scopeMapChallenges": [
+    {
+      "id": "sm-1",
+      "title": "Block & Function Shadowing",
+      "code": [
+        "const title = 'Feature';",
+        "function play() {",
+        "  var reel = 1;",
+        "  if (true) {",
+        "    let ticket = 'VIP';",
+        "    console.log(title, reel, ticket); // L1",
+        "  }",
+        "  console.log(reel); // L2",
+        "}",
+        "console.log(title); // L3"
+      ],
+      "variables": [
+        { "name": "title", "kind": "const", "scope": "global" },
+        { "name": "reel", "kind": "var", "scope": "function" },
+        { "name": "ticket", "kind": "let", "scope": "block" }
+      ],
+      "logs": [
+        { "id": "L1", "label": "Line 6 (inside if block)", "scope": "block", "accessible": ["title", "reel", "ticket"] },
+        { "id": "L2", "label": "Line 8 (inside play(), outside if)", "scope": "function", "accessible": ["title", "reel"] },
+        { "id": "L3", "label": "Line 10 (global scope)", "scope": "global", "accessible": ["title"] }
+      ]
+    },
+    {
+      "id": "sm-2",
+      "title": "var Leaks Out of Blocks",
+      "code": [
+        "let stage = 'Lobby';",
+        "function projector() {",
+        "  if (true) {",
+        "    var beam = 'Teal';",
+        "    const bulb = 'Gold';",
+        "    console.log(beam, bulb); // L1",
+        "  }",
+        "  console.log(beam); // L2",
+        "}",
+        "console.log(stage); // L3"
+      ],
+      "variables": [
+        { "name": "stage", "kind": "let", "scope": "global" },
+        { "name": "beam", "kind": "var", "scope": "function" },
+        { "name": "bulb", "kind": "const", "scope": "block" }
+      ],
+      "logs": [
+        { "id": "L1", "label": "Line 6 (inside if block)", "scope": "block", "accessible": ["stage", "beam", "bulb"] },
+        { "id": "L2", "label": "Line 8 (function scope — var leaked!)", "scope": "function", "accessible": ["stage", "beam"] },
+        { "id": "L3", "label": "Line 10 (global scope)", "scope": "global", "accessible": ["stage"] }
+      ]
+    }
+  ],
+  "constCourtCases": [
+    { "id": "cc-1", "code": "const o = {}; o.a = 1;", "allowed": true, "reason": "Allowed: mutating a property on a const object does not reassign o." },
+    { "id": "cc-2", "code": "const o = {}; o = { a: 1 };", "allowed": false, "reason": "Throws TypeError: cannot reassign a const binding." },
+    { "id": "cc-3", "code": "const arr = [1, 2]; arr.push(3);", "allowed": true, "reason": "Allowed: mutating an array in place keeps the same reference." },
+    { "id": "cc-4", "code": "const x;", "allowed": false, "reason": "Throws SyntaxError: const declarations must be initialised." },
+    { "id": "cc-5", "code": "const seats = Object.freeze({ vip: 4 }); seats.vip = 5;", "allowed": true, "reason": "In sloppy mode it silently fails without throwing (though in strict mode it throws TypeError). The value stays 4!" },
+    { "id": "cc-6", "code": "for (const item of ['A', 'B']) { console.log(item); }", "allowed": true, "reason": "Allowed: for...of creates a fresh const binding per iteration." }
+  ],
+  "typeScopeTasks": [
+    {
+      "id": "ts-1",
+      "title": "Block-Scoped Variable",
+      "prompt": "Use let or const to declare x inside a block, print it inside, then show that it is unreachable outside (print typeof x or catch the ReferenceError name).",
+      "hint": "if (true) { const x = 'Reel'; console.log(x); } console.log(typeof x);",
+      "checkType": "block-scoped-x"
+    },
+    {
+      "id": "ts-2",
+      "title": "var Hoists Out of if",
+      "prompt": "Use var inside an if block and print it outside the block successfully.",
+      "hint": "if (true) { var seat = 'A1'; } console.log(seat);",
+      "checkType": "var-if-leak"
+    },
+    {
+      "id": "ts-3",
+      "title": "Const Mutation vs Reassignment",
+      "prompt": "Declare a const object, change one property, and show that reassigning the constant throws (use try / catch and print err.name).",
+      "hint": "const ticket = { price: 10 }; ticket.price = 12; console.log(ticket.price); try { ticket = {}; } catch (err) { console.log(err.name); }",
+      "checkType": "const-mutate-reassign"
+    },
+    {
+      "id": "ts-4",
+      "title": "Function Privacy",
+      "prompt": "Declare a variable inside a function and prove it cannot be read from the global/outer scope (e.g. log typeof secret outside).",
+      "hint": "function vault() { let secret = 42; } vault(); console.log(typeof secret);",
+      "checkType": "function-private"
+    },
+    {
+      "id": "ts-5",
+      "title": "TDZ on Purpose",
+      "prompt": "Cause a TDZ ReferenceError on purpose inside try / catch and print err.name.",
+      "hint": "try { console.log(reel); let reel = 1; } catch (err) { console.log(err.name); }",
+      "checkType": "tdz-catch"
+    },
+    {
+      "id": "ts-6",
+      "title": "Shadowing",
+      "prompt": "Shadow an outer let with an inner let of the same name and print both values.",
+      "hint": "let movie = 'Outer'; { let movie = 'Inner'; console.log(movie); } console.log(movie);",
+      "checkType": "shadowing"
+    },
+    {
+      "id": "ts-7",
+      "title": "Closure Counter",
+      "prompt": "Write a closure-based counter factory and call the returned counter three times, printing each number.",
+      "hint": "function makeCounter() { let n = 0; return () => ++n; } const next = makeCounter(); console.log(next(), next(), next());",
+      "checkType": "closure-counter"
+    },
+    {
+      "id": "ts-8",
+      "title": "Loop Closure Fix",
+      "prompt": "Build an array of three functions in a for loop so calling them returns 0, 1, 2, and print their results.",
+      "hint": "const fns = []; for (let i = 0; i < 3; i++) { fns.push(() => i); } console.log(fns.map(f => f()));",
+      "checkType": "loop-closure"
+    }
+  ]
+}

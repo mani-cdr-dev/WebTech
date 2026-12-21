@@ -1,0 +1,339 @@
+{
+  "scenes": [
+    { "id": 1, "title": "1. Registering Handlers", "desc": "Inline vs DOM property vs addEventListener, this & removal" },
+    { "id": 2, "title": "2. Mouse & Pointer", "desc": "click, dblclick, mouseover vs mouseenter, pointer events" },
+    { "id": 3, "title": "3. Keyboard Events", "desc": "key vs code, modifiers, repeat (no deprecated keypress)" },
+    { "id": 4, "title": "4. Forms & Focus", "desc": "input vs change, submit, reset, invalid, focus vs focusin" },
+    { "id": 5, "title": "5. Window & Document", "desc": "DOMContentLoaded, load, visibilitychange, hashchange, popstate" },
+    { "id": 6, "title": "6. Touch, Drag, Clipboard & Media", "desc": "dragover preventDefault, clipboard, media & animation events" },
+    { "id": 7, "title": "7. The Event Object", "desc": "target vs currentTarget, eventPhase, defaultPrevented, isTrusted" },
+    { "id": 8, "title": "8. Event Flow (Capture/Bubble)", "desc": "capture, target, bubble, stopPropagation, stopImmediatePropagation" },
+    { "id": 9, "title": "9. Delegation & Dynamic Nodes", "desc": "e.target.closest() for dynamically added children" },
+    { "id": 10, "title": "10. Triggers From Code", "desc": "click(), requestSubmit(), dispatchEvent, CustomEvent, timers" },
+    { "id": 11, "title": "11. Patterns & Boss", "desc": "once, passive, AbortController signal, debounce & Premiere Night" }
+  ],
+  "predictChallenges": [
+    {
+      "id": "ev-01", "track": "events", "scene": 8, "level": 1, "mode": "predict",
+      "title": "Default Bubbling Order",
+      "prompt": "Listeners on #btn, #inner, #outer each log their id when #btn is clicked. Predict the log order.",
+      "fixtureHtml": "<div id='outer'><div id='inner'><button id='btn'>Go</button></div></div>",
+      "starterCode": "const outer = document.getElementById('outer');\nconst inner = document.getElementById('inner');\nconst btn = document.getElementById('btn');\nbtn.addEventListener('click', () => console.log('btn'));\ninner.addEventListener('click', () => console.log('inner'));\nouter.addEventListener('click', () => console.log('outer'));",
+      "audience": [], "steps": [{ "do": "click", "target": "#btn" }],
+      "expect": { "logs": ["btn", "inner", "outer"] },
+      "hints": ["Default addEventListener uses the bubble phase.", "Events bubble from target upward.", "btn, inner, outer"],
+      "explanation": "Click bubbles from target (#btn) up through #inner to #outer.", "needsBrowser": false
+    },
+    {
+      "id": "ev-02", "track": "events", "scene": 8, "level": 2, "mode": "predict",
+      "title": "Capture Phase First",
+      "prompt": "#outer registers with { capture: true }; #btn and #inner use default bubble. Predict logs on click #btn.",
+      "fixtureHtml": "<div id='outer'><div id='inner'><button id='btn'>Go</button></div></div>",
+      "starterCode": "const outer = document.getElementById('outer');\nconst inner = document.getElementById('inner');\nconst btn = document.getElementById('btn');\nouter.addEventListener('click', () => console.log('outer'), { capture: true });\nbtn.addEventListener('click', () => console.log('btn'));\ninner.addEventListener('click', () => console.log('inner'));",
+      "audience": [], "steps": [{ "do": "click", "target": "#btn" }],
+      "expect": { "logs": ["outer", "btn", "inner"] },
+      "hints": ["Capture phase runs top-down before target and bubble.", "#outer captures first.", "outer, btn, inner"],
+      "explanation": "Capture runs first (#outer), then target (#btn), then bubble (#inner).", "needsBrowser": false
+    },
+    {
+      "id": "ev-03", "track": "events", "scene": 8, "level": 2, "mode": "predict",
+      "title": "Both Capture & Bubble on Outer",
+      "prompt": "#outer listens in both capture and bubble phases; #btn and #inner listen in bubble. Predict logs on click #btn.",
+      "fixtureHtml": "<div id='outer'><div id='inner'><button id='btn'>Go</button></div></div>",
+      "starterCode": "const outer = document.getElementById('outer');\nconst inner = document.getElementById('inner');\nconst btn = document.getElementById('btn');\nouter.addEventListener('click', () => console.log('outer-capture'), { capture: true });\nouter.addEventListener('click', () => console.log('outer-bubble'));\nbtn.addEventListener('click', () => console.log('btn'));\ninner.addEventListener('click', () => console.log('inner'));",
+      "audience": [], "steps": [{ "do": "click", "target": "#btn" }],
+      "expect": { "logs": ["outer-capture", "btn", "inner", "outer-bubble"] },
+      "hints": ["Capture travels down, then bubble travels back up.", "#outer fires twice: once going down, once coming up.", "outer-capture, btn, inner, outer-bubble"],
+      "explanation": "Capture phase runs outer-capture going down, then target (btn), then bubble (inner, outer-bubble).", "needsBrowser": false
+    },
+    {
+      "id": "ev-04", "track": "events", "scene": 8, "level": 2, "mode": "predict",
+      "title": "stopPropagation on Target",
+      "prompt": "#btn calls e.stopPropagation(). Predict logs on click #btn.",
+      "fixtureHtml": "<div id='outer'><div id='inner'><button id='btn'>Go</button></div></div>",
+      "starterCode": "const outer = document.getElementById('outer');\nconst inner = document.getElementById('inner');\nconst btn = document.getElementById('btn');\nbtn.addEventListener('click', (e) => { e.stopPropagation(); console.log('btn'); });\ninner.addEventListener('click', () => console.log('inner'));\nouter.addEventListener('click', () => console.log('outer'));",
+      "audience": [], "steps": [{ "do": "click", "target": "#btn" }],
+      "expect": { "logs": ["btn"] },
+      "hints": ["stopPropagation() blocks bubbling to ancestors.", "Only #btn runs.", "btn"],
+      "explanation": "e.stopPropagation() prevents the event from bubbling to #inner and #outer.", "needsBrowser": false
+    },
+    {
+      "id": "ev-05", "track": "events", "scene": 8, "level": 3, "mode": "predict",
+      "title": "stopImmediatePropagation",
+      "prompt": "Two click listeners on #btn: first logs A and calls e.stopImmediatePropagation(); second logs B; #outer logs O. Predict logs.",
+      "fixtureHtml": "<div id='outer'><div id='inner'><button id='btn'>Go</button></div></div>",
+      "starterCode": "const outer = document.getElementById('outer');\nconst btn = document.getElementById('btn');\nbtn.addEventListener('click', (e) => { console.log('A'); e.stopImmediatePropagation(); });\nbtn.addEventListener('click', () => console.log('B'));\nouter.addEventListener('click', () => console.log('O'));",
+      "audience": [], "steps": [{ "do": "click", "target": "#btn" }],
+      "expect": { "logs": ["A"] },
+      "hints": ["stopImmediatePropagation stops both siblings on the same element AND ancestors.", "Listener B never runs.", "A"],
+      "explanation": "stopImmediatePropagation() blocks remaining listeners on #btn as well as bubbling to #outer.", "needsBrowser": false
+    },
+    {
+      "id": "ev-06", "track": "events", "scene": 11, "level": 1, "mode": "predict",
+      "title": "{ once: true } Option",
+      "prompt": "#btn is clicked twice with { once: true }. Predict logs.",
+      "fixtureHtml": "<button id='btn'>Go</button>",
+      "starterCode": "const btn = document.getElementById('btn');\nbtn.addEventListener('click', () => console.log('hi'), { once: true });",
+      "audience": [], "steps": [{ "do": "click", "target": "#btn" }, { "do": "click", "target": "#btn" }],
+      "expect": { "logs": ["hi"] },
+      "hints": ["{ once: true } removes the listener after its first invocation.", "Second click prints nothing.", "hi"],
+      "explanation": "The listener auto-removes after running once, so 'hi' logs only one time.", "needsBrowser": false
+    },
+    {
+      "id": "ev-07", "track": "events", "scene": 4, "level": 2, "mode": "predict",
+      "title": "preventDefault() on Checkbox Click",
+      "prompt": "Checkbox #cb prevents default inside its click listener, then cb.click() runs. What does cb.checked log?",
+      "fixtureHtml": "<input type='checkbox' id='cb'>",
+      "starterCode": "const cb = document.getElementById('cb');\ncb.addEventListener('click', (e) => e.preventDefault());\ncb.click();\nconsole.log(cb.checked);",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["false"] },
+      "hints": ["Preventing default on checkbox click cancels toggling checked.", "Initial checked is false.", "false"],
+      "explanation": "e.preventDefault() cancels the native checkbox toggle, leaving cb.checked as false.", "needsBrowser": false
+    },
+    {
+      "id": "ev-08", "track": "events", "scene": 10, "level": 2, "mode": "predict",
+      "title": "requestSubmit() Fires submit Event",
+      "prompt": "f.requestSubmit() is called on a form with a submit listener calling e.preventDefault(). Predict logs.",
+      "fixtureHtml": "<form id='f'></form>",
+      "starterCode": "const f = document.getElementById('f');\nf.addEventListener('submit', (e) => { e.preventDefault(); console.log('stopped'); });\nf.requestSubmit();",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["stopped"] },
+      "hints": ["requestSubmit() runs validation and fires the submit event.", "Wait — what if f.submit() was used? Here it is requestSubmit().", "stopped"],
+      "explanation": "Unlike form.submit(), form.requestSubmit() fires the submit event and allows preventDefault().", "needsBrowser": true
+    },
+    {
+      "id": "ev-09", "track": "events", "scene": 10, "level": 3, "mode": "predict",
+      "title": "form.submit() Skips submit Listener",
+      "prompt": "f.submit() is called directly (not requestSubmit). Predict logs.",
+      "fixtureHtml": "<form id='f'></form>",
+      "starterCode": "const f = document.getElementById('f');\nf.addEventListener('submit', () => console.log('event'));\nf.submit();\nconsole.log('done');",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["done"] },
+      "hints": ["Programmatic form.submit() does NOT fire the submit event.", "Only 'done' logs.", "done"],
+      "explanation": "form.submit() submits directly without dispatching a submit event or running constraint validation.", "needsBrowser": true
+    },
+    {
+      "id": "ev-10", "track": "events", "scene": 3, "level": 2, "mode": "predict",
+      "title": "KeyboardEvent key vs code",
+      "prompt": "Two KeyboardEvents are dispatched: { key: 'a', code: 'KeyA' } then { key: 'A', code: 'KeyA' }. Predict logs.",
+      "fixtureHtml": "",
+      "starterCode": "window.addEventListener('keydown', (e) => console.log(e.key, e.code));\nwindow.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA' }));\nwindow.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', code: 'KeyA' }));",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["a KeyA", "A KeyA"] },
+      "hints": ["key reflects character case; code reflects the physical key.", "KeyA stays KeyA for both.", "a KeyA A KeyA"],
+      "explanation": "e.key changes ('a' vs 'A') while physical key e.code remains 'KeyA'.", "needsBrowser": false
+    },
+    {
+      "id": "ev-11", "track": "events", "scene": 9, "level": 2, "mode": "predict",
+      "title": "Event Delegation for Dynamic Elements",
+      "prompt": "A click listener is on #list, then <li>B</li> is appended and clicked. What logs?",
+      "fixtureHtml": "<ul id='list'><li>A</li></ul>",
+      "starterCode": "const list = document.getElementById('list');\nlist.addEventListener('click', (e) => console.log(e.target.textContent));\nconst li = document.createElement('li');\nli.textContent = 'B';\nlist.append(li);\nli.click();",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["B"] },
+      "hints": ["Clicks bubble from the newly added <li> up to #list.", "e.target is the clicked <li>.", "B"],
+      "explanation": "Delegation on #list works automatically for children created later.", "needsBrowser": false
+    },
+    {
+      "id": "ev-12", "track": "events", "scene": 1, "level": 2, "mode": "predict",
+      "title": "this Inside Regular Listener",
+      "prompt": "A regular function listener logs this.id when #btn is clicked. Predict logs.",
+      "fixtureHtml": "<button id='btn'>Go</button>",
+      "starterCode": "const btn = document.getElementById('btn');\nbtn.addEventListener('click', function () { console.log(this.id); });",
+      "audience": [], "steps": [{ "do": "click", "target": "#btn" }],
+      "expect": { "logs": ["btn"] },
+      "hints": ["In a non-arrow listener, this === event.currentTarget.", "currentTarget is #btn.", "btn"],
+      "explanation": "Inside a regular function handler, this points to event.currentTarget ('btn').", "needsBrowser": false
+    },
+    {
+      "id": "ev-13", "track": "events", "scene": 1, "level": 3, "mode": "predict",
+      "title": "removeEventListener With Anonymous Arrow",
+      "prompt": "addEventListener and removeEventListener each pass a separate arrow function. Predict logs when #btn is clicked.",
+      "fixtureHtml": "<button id='btn'>Go</button>",
+      "starterCode": "const btn = document.getElementById('btn');\nbtn.addEventListener('click', () => console.log('x'));\nbtn.removeEventListener('click', () => console.log('x'));\nbtn.click();",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["x"] },
+      "hints": ["Two arrow expressions create two distinct function objects in memory.", "removeEventListener fails to match the original listener.", "x"],
+      "explanation": "Because the two arrow functions have different references, the listener is NOT removed and still logs 'x'.", "needsBrowser": false
+    },
+    {
+      "id": "ev-14", "track": "events", "scene": 1, "level": 1, "mode": "predict",
+      "title": "DOM Property Overwrite vs addEventListener",
+      "prompt": "btn.onclick is assigned twice, then btn.click() runs. Predict logs.",
+      "fixtureHtml": "<button id='btn'>Go</button>",
+      "starterCode": "const btn = document.getElementById('btn');\nbtn.onclick = () => console.log('1');\nbtn.onclick = () => console.log('2');\nbtn.click();",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["2"] },
+      "hints": ["Assigning btn.onclick replaces the previous onclick property.", "Unlike addEventListener, only one handler remains.", "2"],
+      "explanation": "DOM event properties hold a single handler, so the second assignment overwrites the first.", "needsBrowser": false
+    },
+    {
+      "id": "ev-15", "track": "events", "scene": 1, "level": 2, "mode": "predict",
+      "title": "Calling Handler Immediately (Classic Bug)",
+      "prompt": "btn.onclick = console.log('now'); runs without clicking #btn. Predict logs.",
+      "fixtureHtml": "<button id='btn'>Go</button>",
+      "starterCode": "const btn = document.getElementById('btn');\nbtn.onclick = console.log('now');",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["now"] },
+      "hints": ["Parentheses call console.log right away during assignment.", "btn.onclick receives undefined.", "now"],
+      "explanation": "console.log('now') runs immediately on assignment and stores undefined in btn.onclick.", "needsBrowser": false
+    },
+    {
+      "id": "ev-16", "track": "events", "scene": 10, "level": 2, "mode": "predict",
+      "title": "CustomEvent With detail",
+      "prompt": "Dispatches a CustomEvent('premiere', { detail: { film: 'Dune' } }) on #btn. Predict logs.",
+      "fixtureHtml": "<button id='btn'>Go</button>",
+      "starterCode": "const btn = document.getElementById('btn');\nbtn.addEventListener('premiere', (e) => console.log(e.detail.film));\nbtn.dispatchEvent(new CustomEvent('premiere', { detail: { film: 'Dune' } }));",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["Dune"] },
+      "hints": ["CustomEvent stores custom payload on e.detail.", "e.detail.film is 'Dune'.", "Dune"],
+      "explanation": "CustomEvent passes custom data through e.detail.", "needsBrowser": false
+    },
+    {
+      "id": "ev-17", "track": "events", "scene": 10, "level": 3, "mode": "predict",
+      "title": "Plain new Event() Does Not Bubble by Default",
+      "prompt": "#outer listens for 'ping'. #btn dispatches new Event('ping'), then new Event('ping', { bubbles: true }). Predict logs.",
+      "fixtureHtml": "<div id='outer'><button id='btn'>Go</button></div>",
+      "starterCode": "const outer = document.getElementById('outer');\nconst btn = document.getElementById('btn');\nouter.addEventListener('ping', () => console.log('outer'));\nbtn.dispatchEvent(new Event('ping'));\nbtn.dispatchEvent(new Event('ping', { bubbles: true }));",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["outer"] },
+      "hints": ["new Event('ping') defaults to bubbles: false.", "Only the second dispatch reaches #outer.", "outer"],
+      "explanation": "Custom and plain Event objects have bubbles: false unless { bubbles: true } is passed.", "needsBrowser": false
+    },
+    {
+      "id": "ev-18", "track": "events", "scene": 7, "level": 3, "mode": "predict",
+      "title": "eventPhase Numbers (1, 2, 3)",
+      "prompt": "#outer (capture), #btn, and #inner (bubble) each log e.eventPhase when #btn is clicked. Predict logs.",
+      "fixtureHtml": "<div id='outer'><div id='inner'><button id='btn'>Go</button></div></div>",
+      "starterCode": "const outer = document.getElementById('outer');\nconst inner = document.getElementById('inner');\nconst btn = document.getElementById('btn');\nouter.addEventListener('click', (e) => console.log(e.eventPhase), { capture: true });\nbtn.addEventListener('click', (e) => console.log(e.eventPhase));\ninner.addEventListener('click', (e) => console.log(e.eventPhase));",
+      "audience": [], "steps": [{ "do": "click", "target": "#btn" }],
+      "expect": { "logs": ["1", "2", "3"] },
+      "hints": ["1 = capturing, 2 = at target, 3 = bubbling.", "Order is capture -> target -> bubble.", "1 2 3"],
+      "explanation": "e.eventPhase is 1 in capture (#outer), 2 at target (#btn), and 3 in bubble (#inner).", "needsBrowser": false
+    },
+    {
+      "id": "ev-19", "track": "events", "scene": 7, "level": 2, "mode": "predict",
+      "title": "e.target vs e.currentTarget",
+      "prompt": "#outer listener logs e.target.id and e.currentTarget.id when #btn is clicked. Predict logs.",
+      "fixtureHtml": "<div id='outer'><button id='btn'>Go</button></div>",
+      "starterCode": "const outer = document.getElementById('outer');\nouter.addEventListener('click', (e) => console.log(e.target.id, e.currentTarget.id));",
+      "audience": [], "steps": [{ "do": "click", "target": "#btn" }],
+      "expect": { "logs": ["btn outer"] },
+      "hints": ["target is where the click happened; currentTarget is where the listener lives.", "btn vs outer.", "btn outer"],
+      "explanation": "e.target is #btn (click origin), while e.currentTarget is #outer (listener owner).", "needsBrowser": false
+    },
+    {
+      "id": "ev-20", "track": "events", "scene": 4, "level": 3, "mode": "predict",
+      "title": "focus Does Not Bubble vs focusin Does",
+      "prompt": "Parent #f listens for both 'focus' and 'focusin' while i.focus() is called. Predict logs.",
+      "fixtureHtml": "<form id='f'><input id='i'></form>",
+      "starterCode": "const f = document.getElementById('f');\nconst i = document.getElementById('i');\nf.addEventListener('focus', () => console.log('focus'));\nf.addEventListener('focusin', () => console.log('focusin'));\ni.focus();",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["focusin"] },
+      "hints": ["focus and blur do NOT bubble.", "focusin and focusout DO bubble.", "focusin"],
+      "explanation": "Only focusin bubbles up to #f; focus stays on #i unless captured.", "needsBrowser": true
+    },
+    {
+      "id": "ev-21", "track": "events", "scene": 10, "level": 2, "mode": "predict",
+      "title": "Timer Triggered Click Order",
+      "prompt": "setTimeout(() => btn.click(), 0) is scheduled before console.log('start'). Predict logs.",
+      "fixtureHtml": "<button id='btn'>Go</button>",
+      "starterCode": "const btn = document.getElementById('btn');\nbtn.addEventListener('click', () => console.log('clicked'));\nsetTimeout(() => btn.click(), 0);\nconsole.log('start');",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["start", "clicked"] },
+      "hints": ["Synchronous code finishes before timer callbacks run.", "'start' runs first.", "start clicked"],
+      "explanation": "Synchronous console.log('start') runs before the setTimeout callback invokes btn.click().", "needsBrowser": false
+    },
+    {
+      "id": "ev-22", "track": "events", "scene": 10, "level": 2, "mode": "predict",
+      "title": "isTrusted on Synthetic Click",
+      "prompt": "Script calls btn.click(). What does e.isTrusted log?",
+      "fixtureHtml": "<button id='btn'>Go</button>",
+      "starterCode": "const btn = document.getElementById('btn');\nbtn.addEventListener('click', (e) => console.log(e.isTrusted));\nbtn.click();",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["false"] },
+      "hints": ["isTrusted is true only for real user input.", "Scripted btn.click() creates a synthetic event.", "false"],
+      "explanation": "Events triggered by JavaScript have e.isTrusted === false.", "needsBrowser": false
+    }
+  ],
+  "stageLabs": [
+    {
+      "id": "lab-ev-counter",
+      "scene": 2,
+      "title": "Event Lab: Click Counter",
+      "prompt": "Count clicks on #add-btn and display the running count inside #count (starts at 0).",
+      "fixtureHtml": "<button id='add-btn'>Add Seat</button> <span id='count'>0</span>",
+      "starterCode": "let n = 0;\nconst btn = document.getElementById('add-btn');\nconst out = document.getElementById('count');\nbtn.addEventListener('click', () => {\n  n++;\n  out.textContent = String(n);\n});",
+      "steps": [{ "do": "click", "target": "#add-btn" }, { "do": "click", "target": "#add-btn" }, { "do": "click", "target": "#add-btn" }],
+      "expectDom": "<button id='add-btn'>Add Seat</button> <span id='count'>3</span>",
+      "ast": { "require": ["addEventListener"] },
+      "hints": ["Listen for 'click' on #add-btn.", "Increment a counter and update out.textContent.", "btn.addEventListener('click', () => { n++; out.textContent = String(n); });"]
+    },
+    {
+      "id": "lab-ev-trigger",
+      "scene": 10,
+      "title": "Trigger Lab: Dispatch CustomEvent",
+      "prompt": "Attach a 'booked' listener on #stage that logs e.detail.seat, then dispatch a bubbling CustomEvent('booked', { bubbles: true, detail: { seat: 'A1' } }) from #seat-btn.",
+      "fixtureHtml": "<div id='stage'><button id='seat-btn'>A1</button></div>",
+      "starterCode": "const stage = document.getElementById('stage');\nconst seatBtn = document.getElementById('seat-btn');\nstage.addEventListener('booked', (e) => console.log(e.detail.seat));\nseatBtn.dispatchEvent(new CustomEvent('booked', { bubbles: true, detail: { seat: 'A1' } }));",
+      "steps": [],
+      "expectLogs": ["A1"],
+      "ast": { "require": ["addEventListener", "dispatchEvent"] },
+      "hints": ["Pass { bubbles: true, detail: { seat: 'A1' } } to CustomEvent.", "Listen on #stage for 'booked'.", "See starter structure with bubbles: true."]
+    },
+    {
+      "id": "lab-ev-boss",
+      "scene": 11,
+      "title": "Boss: Premiere Night Booking Widget",
+      "prompt": "Use event delegation on #shows (via e.target.closest('button.pick')) so clicking a show button sets #chosen textContent to that button's data-film and dispatches a bubbling CustomEvent('premiere', { bubbles: true, detail: { film } }) that #widget logs.",
+      "fixtureHtml": "<div id='widget'><ul id='shows'><li><button class='pick' data-film='Dune'>Dune</button></li><li><button class='pick' data-film='Up'>Up</button></li></ul><p id='chosen'></p></div>",
+      "starterCode": "const widget = document.getElementById('widget');\nconst shows = document.getElementById('shows');\nconst chosen = document.getElementById('chosen');\nwidget.addEventListener('premiere', (e) => console.log(e.detail.film));\nshows.addEventListener('click', (e) => {\n  const btn = e.target.closest('button.pick');\n  if (!btn) return;\n  const film = btn.dataset.film;\n  chosen.textContent = film;\n  btn.dispatchEvent(new CustomEvent('premiere', { bubbles: true, detail: { film } }));\n});",
+      "steps": [{ "do": "click", "target": "button[data-film='Dune']" }],
+      "expectLogs": ["Dune"],
+      "ast": { "require": ["addEventListener", "dispatchEvent"], "delegation": true },
+      "hints": ["Use e.target.closest('button.pick') inside #shows click listener.", "Dispatch CustomEvent('premiere', { bubbles: true, detail: { film } }).", "Listen for 'premiere' on #widget."]
+    }
+  ],
+  "bugReels": [
+    {
+      "id": "bug-ev-1", "scene": 1,
+      "title": "Invoking onclick Handler Immediately",
+      "broken": "const btn = document.getElementById('btn');\nfunction go() { console.log('clicked'); }\nbtn.onclick = go();",
+      "fix": "const btn = document.getElementById('btn');\nfunction go() { console.log('clicked'); }\nbtn.onclick = go;",
+      "fixtureHtml": "<button id='btn'>Go</button>",
+      "steps": [{ "do": "click", "target": "#btn" }],
+      "expectLogs": ["clicked"],
+      "explanation": "go() executes immediately and assigns undefined. Pass the function reference go without parentheses."
+    },
+    {
+      "id": "bug-ev-2", "scene": 1,
+      "title": "removeEventListener With Fresh Arrow",
+      "broken": "const btn = document.getElementById('btn');\nbtn.addEventListener('click', () => console.log('hi'));\nbtn.removeEventListener('click', () => console.log('hi'));",
+      "fix": "const btn = document.getElementById('btn');\nconst onHi = () => console.log('hi');\nbtn.addEventListener('click', onHi);\nbtn.removeEventListener('click', onHi);",
+      "fixtureHtml": "<button id='btn'>Go</button>",
+      "steps": [{ "do": "click", "target": "#btn" }],
+      "expectLogs": [],
+      "explanation": "Store the handler in a variable so addEventListener and removeEventListener receive the exact same function reference."
+    },
+    {
+      "id": "bug-ev-3", "scene": 3,
+      "title": "Deprecated keypress Instead of keydown",
+      "broken": "window.addEventListener('keypress', (e) => console.log(e.key));\nwindow.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));",
+      "fix": "window.addEventListener('keydown', (e) => console.log(e.key));\nwindow.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));",
+      "fixtureHtml": "",
+      "steps": [],
+      "expectLogs": ["Escape"],
+      "explanation": "keypress is deprecated and does not even fire for non-character keys like Escape. Use keydown."
+    },
+    {
+      "id": "bug-ev-4", "scene": 4,
+      "title": "Listening for focus (Non-Bubbling) on Parent",
+      "broken": "const f = document.getElementById('f');\nf.addEventListener('focus', () => console.log('focused'));",
+      "fix": "const f = document.getElementById('f');\nf.addEventListener('focusin', () => console.log('focused'));",
+      "fixtureHtml": "<form id='f'><input id='i'></form>",
+      "steps": [{ "do": "focus", "target": "#i" }],
+      "expectLogs": ["focused"],
+      "explanation": "focus does not bubble! Listen for focusin (which bubbles) on a parent <form>."
+    }
+  ]
+}

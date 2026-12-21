@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Library — webTcinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main id="main-content" class="container page-main">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem;">
+      <div>
+        <p class="badge-chip gold" style="margin:0 0 0.35rem;">REEL 05 · ARCHIVE</p>
+        <h1 style="margin:0;font-size:clamp(2rem, 4vw, 3rem);">Reference Library</h1>
+        <p class="muted" style="margin:0.25rem 0 0;">Authoritative HTML, Forms, CSS &amp; JavaScript reference with deep <code>#hash</code> links and sandboxed Try-It editors.</p>
+      </div>
+      <button type="button" class="btn no-print" id="print-sheet-btn">🖨 Print Cheat Sheet</button>
+    </div>
+
+    <div class="card no-print" style="margin-bottom:1.15rem;display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+      <label for="ref-search" class="sr-only">Search reference</label>
+      <input type="search" id="ref-search" style="flex:1;min-width:220px;" placeholder="Search tags, input types, CSS properties, selectors, JS methods...">
+      <div class="scene-strip" id="ref-filter-strip" style="margin:0;" aria-label="Filter by topic">
+        <button type="button" class="scene-tab active" data-topic="all">All</button>
+        <button type="button" class="scene-tab" data-topic="html">HTML</button>
+        <button type="button" class="scene-tab" data-topic="forms">Forms</button>
+        <button type="button" class="scene-tab" data-topic="css">CSS</button>
+        <button type="button" class="scene-tab" data-topic="js">JS Studio</button>
+        <button type="button" class="scene-tab" data-topic="popups">Pop-ups</button>
+        <button type="button" class="scene-tab" data-topic="events">Events</button>
+        <button type="button" class="scene-tab" data-topic="dom">DOM API</button>
+        <button type="button" class="scene-tab" data-topic="core">Core Built-ins</button>
+        <button type="button" class="scene-tab" data-topic="browser">Browser APIs</button>
+      </div>
+      <div id="event-catalog-filters" hidden style="width:100%;display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;padding-top:0.5rem;border-top:1px solid var(--ink-600);">
+        <label style="display:flex;align-items:center;gap:0.35rem;font-size:0.85rem;">Category:
+          <select id="ev-cat-filter" style="min-height:38px;">
+            <option value="all">All Categories</option>
+          </select>
+        </label>
+        <label style="display:flex;align-items:center;gap:0.35rem;font-size:0.85rem;">Bubbles:
+          <select id="ev-bubble-filter" style="min-height:38px;">
+            <option value="all">Any</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+        <label style="display:flex;align-items:center;gap:0.35rem;font-size:0.85rem;">Cancelable:
+          <select id="ev-cancel-filter" style="min-height:38px;">
+            <option value="all">Any</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <p id="ref-count" class="muted" style="margin-bottom:0.85rem;"></p>
+    <div id="ref-grid" style="display:grid;gap:0.85rem;"></div>
+  </main>
+
+  <dialog id="try-it-dialog" class="cinema-dialog" aria-labelledby="try-it-title">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:0.75rem;">
+      <h2 id="try-it-title" class="title-card" style="margin:0;font-size:1.65rem;">Sandboxed Try It</h2>
+      <button type="button" class="btn" id="close-try-it">Close</button>
+    </div>
+    <p id="try-it-subtitle" class="muted" style="margin-top:0;"></p>
+    <textarea id="try-it-editor" class="code-input" rows="7" style="width:100%;" spellcheck="false"></textarea>
+    <div style="display:flex;gap:0.5rem;margin-top:0.65rem;">
+      <button type="button" class="btn btn-primary clapper-btn" id="try-it-run">Action! Run in Sandbox</button>
+    </div>
+    <div id="try-it-output" class="preview-frame" style="margin-top:0.85rem;"></div>
+  </dialog>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="./src/pages/reference.js"></script>
+</body>
+</html>

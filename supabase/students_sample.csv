@@ -1,0 +1,9 @@
+student_id,email,full_name,batch,section,is_active
+N210001,n210001@rguktn.ac.in,Aarav Sharma,2021-2025,CSE-A,true
+N210002,n210002@rguktn.ac.in,Bhavya Reddy,2021-2025,CSE-A,true
+N210003,n210003@rguktn.ac.in,Charan Kumar,2021-2025,CSE-B,true
+N210004,n210004@rguktn.ac.in,Divya Lakshmi,2021-2025,CSE-B,true
+N210005,n210005@rguktn.ac.in,Eswar Prasad,2021-2025,CSE-C,true
+N210006,,Farhana Begum,2021-2025,CSE-C,true
+N210007,,Ganesh Babu,2021-2025,CSE-D,true
+N210008,,Harika Devi,2021-2025,CSE-D,true

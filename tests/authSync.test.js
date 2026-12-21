@@ -1,0 +1,196 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  clearUserLocalCache,
+  defaultState,
+  loadState,
+  mergeStates,
+  resetAllProgress,
+  saveState,
+  setActiveUserId
+} from '../src/lib/state.js';
+import { dbRowToState, hydrateAndStartCloudSync, stateToDbRow, stopCloudSync } from '../src/lib/progressSync.js';
+import { getAuthState, initAuth, resetAuthForTests, signOut, verifyWithStudentId } from '../src/lib/auth.js';
+import { setSupabaseClientForTests } from '../src/lib/supabase.js';
+
+function createMockSupabase({
+  session = null,
+  rpcHandler = async () => ({ data: { verified: false, reason: 'student_id_required' }, error: null }),
+  progressRow = null
+} = {}) {
+  let currentSession = session;
+  let storedProgress = progressRow;
+  const authListeners = new Set();
+
+  return {
+    auth: {
+      async getSession() {
+        return { data: { session: currentSession }, error: null };
+      },
+      onAuthStateChange(cb) {
+        authListeners.add(cb);
+        return { data: { subscription: { unsubscribe: () => authListeners.delete(cb) } } };
+      },
+      async signOut() {
+        currentSession = null;
+        return { error: null };
+      }
+    },
+    async rpc(fnName, args) {
+      return rpcHandler(fnName, args);
+    },
+    from(table) {
+      if (table !== 'student_progress') throw new Error(`Unexpected table: ${table}`);
+      return {
+        select() {
+          return {
+            eq() {
+              return {
+                async maybeSingle() {
+                  return { data: storedProgress, error: null };
+                }
+              };
+            }
+          };
+        },
+        async upsert(payload) {
+          storedProgress = { ...payload };
+          return { error: null };
+        }
+      };
+    },
+    getStoredProgress() {
+      return storedProgress;
+    }
+  };
+}
+
+describe('Supabase Sync & User-Scoped State', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    stopCloudSync();
+    clearUserLocalCache();
+    resetAuthForTests();
+    setSupabaseClientForTests(undefined);
+  });
+
+  it('isolates localStorage per active user ID and clears on sign-out', () => {
+    const s1 = defaultState();
+    s1.xp = 120;
+    setActiveUserId('user-1');
+    saveState(s1);
+
+    setActiveUserId('user-2');
+    expect(loadState().xp).toBe(0);
+
+    setActiveUserId('user-1');
+    expect(loadState().xp).toBe(120);
+
+    clearUserLocalCache('user-1');
+    setActiveUserId('user-1');
+    expect(loadState().xp).toBe(0);
+  });
+
+  it('merges local and remote progress without losing badges, stars, or solvedIds', () => {
+    const local = defaultState();
+    local.xp = 90;
+    local.streak = 2;
+    local.lastActiveDate = '2026-12-20';
+    local.badges = ['first-take', 'tag-titan'];
+    local.modules.html.stars = { 0: 3, 1: 1 };
+    local.modules.jsScope.solvedIds = ['sc-1', 'sc-2'];
+
+    const remote = defaultState();
+    remote.xp = 150;
+    remote.streak = 4;
+    remote.lastActiveDate = '2026-12-21';
+    remote.badges = ['first-take', 'style-star'];
+    remote.modules.html.stars = { 0: 2, 1: 3, 2: 2 };
+    remote.modules.jsScope.solvedIds = ['sc-2', 'sc-3'];
+
+    const merged = mergeStates(local, remote);
+    expect(merged.xp).toBe(150);
+    expect(merged.streak).toBe(4);
+    expect(merged.lastActiveDate).toBe('2026-12-21');
+    expect(merged.badges).toEqual(['first-take', 'tag-titan', 'style-star']);
+    expect(merged.modules.html.stars).toEqual({ 0: 3, 1: 3, 2: 2 });
+    expect(merged.modules.jsScope.solvedIds).toEqual(['sc-1', 'sc-2', 'sc-3']);
+    expect(merged.stats.scopeSolved).toBe(3);
+  });
+
+  it('maps between state.js schema and student_progress DB row', () => {
+    const state = defaultState();
+    state.xp = 310;
+    state.theme = 'light';
+    state.badges = ['premiere'];
+    const row = stateToDbRow('uid-123', state);
+    expect(row.user_id).toBe('uid-123');
+    expect(row.xp).toBe(310);
+    expect(row.theme).toBe('light');
+
+    const roundTrip = dbRowToState(row);
+    expect(roundTrip.xp).toBe(310);
+    expect(roundTrip.theme).toBe('light');
+    expect(roundTrip.badges).toEqual(['premiere']);
+  });
+
+  it('hydrates cloud progress and merges unauthenticated guest progress on login', async () => {
+    const guest = defaultState();
+    guest.xp = 45;
+    guest.badges = ['first-take'];
+    saveState(guest);
+
+    const mock = createMockSupabase({
+      progressRow: stateToDbRow('uid-abc', {
+        ...defaultState(),
+        xp: 100,
+        badges: ['tag-titan']
+      })
+    });
+    setSupabaseClientForTests(mock);
+
+    const res = await hydrateAndStartCloudSync('uid-abc');
+    expect(res.ok).toBe(true);
+    expect(loadState().xp).toBe(100);
+    expect(loadState().badges).toEqual(['first-take', 'tag-titan']);
+    expect(mock.getStoredProgress().badges).toEqual(['first-take', 'tag-titan']);
+  });
+
+  it('verifies student via Student ID RPC and clears session on signOut', async () => {
+    const mock = createMockSupabase({
+      session: { user: { id: 'uid-99', email: 'student@gmail.com' } },
+      rpcHandler: async (_fn, args) => {
+        if (!args.p_student_id) {
+          return { data: { verified: false, reason: 'student_id_required' }, error: null };
+        }
+        if (args.p_student_id === 'N210006') {
+          return {
+            data: {
+              verified: true,
+              profile: { id: 'uid-99', student_id: 'N210006', full_name: 'Farhana Begum', is_verified: true }
+            },
+            error: null
+          };
+        }
+        return { data: { verified: false, reason: 'not_found' }, error: null };
+      }
+    });
+    setSupabaseClientForTests(mock);
+
+    const initial = await initAuth();
+    expect(initial.verified).toBe(false);
+    expect(initial.reason).toBe('student_id_required');
+
+    const bad = await verifyWithStudentId('UNKNOWN');
+    expect(bad.verified).toBe(false);
+    expect(bad.error).toContain('not found');
+
+    const ok = await verifyWithStudentId('N210006');
+    expect(ok.verified).toBe(true);
+    expect(ok.profile.student_id).toBe('N210006');
+
+    await signOut();
+    expect(getAuthState().verified).toBe(false);
+    expect(getAuthState().user).toBeNull();
+    resetAllProgress();
+  });
+});

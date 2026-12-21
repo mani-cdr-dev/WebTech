@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSS Scramble — webTcinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/main.css">
+  <style>
+    .mini-dom-node {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0.45rem 0.7rem;
+      margin: 0.3rem 0;
+      border-radius: 6px;
+      border: 1px solid var(--ink-600);
+      background: var(--ink-950);
+      color: var(--ivory-100);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .mini-dom-node.picked {
+      border-color: var(--beam-500);
+      background: rgba(53, 194, 181, 0.16);
+    }
+    .layout-target-box {
+      border: 1px solid var(--ink-600);
+      border-radius: var(--radius-sm);
+      background: var(--ink-900);
+      padding: 0.75rem;
+      min-height: 150px;
+    }
+    .layout-child {
+      background: var(--velvet-700);
+      border: 1px solid var(--gold-500);
+      color: var(--on-velvet);
+      padding: 0.45rem 0.7rem;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main id="main-content" class="container page-main">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem;">
+      <div>
+        <p class="badge-chip gold" style="margin:0 0 0.35rem;">REEL 02 · STYLE</p>
+        <h1 style="margin:0;font-size:clamp(2rem, 4vw, 3rem);">CSS Scramble</h1>
+        <p class="muted" style="margin:0.25rem 0 0;">11 Scenes · Property Scramble, Declaration Builder, Value Matcher, Selector Decoder, Specificity Duel &amp; Layout Puzzle.</p>
+      </div>
+      <div id="css-reels"></div>
+    </div>
+
+    <nav class="scene-strip" id="css-scene-strip" aria-label="CSS Scenes"></nav>
+
+    <div class="film-progress-wrap" style="margin-bottom:1.15rem;" aria-label="Scene progress">
+      <div class="film-progress-track">
+        <div class="film-progress-fill" id="css-scene-progress"></div>
+      </div>
+    </div>
+
+    <section id="css-stage" class="card"></section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="./src/pages/css-play.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{
+  "varLetConst": [
+    {
+      "keyword": "var",
+      "scope": "Function-scoped (ignores {} blocks)",
+      "hoisting": "Hoisted and initialised to undefined",
+      "redeclare": "Allowed in same scope",
+      "reassign": "Allowed",
+      "tdz": "No TDZ",
+      "windowProp": "Yes (top level of classic script)"
+    },
+    {
+      "keyword": "let",
+      "scope": "Block-scoped ({ })",
+      "hoisting": "Hoisted but NOT initialised (TDZ until declaration runs)",
+      "redeclare": "SyntaxError in same scope",
+      "reassign": "Allowed",
+      "tdz": "Yes — ReferenceError if accessed early",
+      "windowProp": "No"
+    },
+    {
+      "keyword": "const",
+      "scope": "Block-scoped ({ })",
+      "hoisting": "Hoisted but NOT initialised (TDZ); must have initialiser",
+      "redeclare": "SyntaxError in same scope",
+      "reassign": "TypeError (binding is constant; object/array contents can mutate)",
+      "tdz": "Yes — ReferenceError if accessed early",
+      "windowProp": "No"
+    }
+  ],
+  "scopeConcepts": [
+    { "term": "Scope", "definition": "The region of code where a name can be read. Inner scopes can see outer scopes; outer scopes cannot see inner ones." },
+    { "term": "Global scope", "definition": "Declared outside any function or block; visible everywhere." },
+    { "term": "Function scope", "definition": "Names declared inside a function (var, let, const, parameters, inner functions) are visible only in that function." },
+    { "term": "Block scope", "definition": "let, const, and class inside { } (if, for, while, switch, try, bare blocks) are visible only in that block." },
+    { "term": "Module scope", "definition": "In <script type='module'>, top-level names are private to the module and are not added to window." },
+    { "term": "Scope chain", "definition": "The lookup path from the current scope outwards until the name is found or a ReferenceError is thrown." },
+    { "term": "Shadowing", "definition": "An inner declaration with the same name hides the outer one within the inner scope." },
+    { "term": "Hoisting", "definition": "Declarations are registered before code runs. Function declarations are fully callable; var is undefined; let/const are in TDZ." },
+    { "term": "Temporal dead zone (TDZ)", "definition": "Time between entering a scope and the let/const line executing. Even typeof x throws ReferenceError." },
+    { "term": "Closure", "definition": "A function that remembers variables from the lexical scope where it was created, even after that scope returns." },
+    { "term": "Common errors", "definition": "ReferenceError (missing name or TDZ), TypeError (assigning to const or calling a non-function), SyntaxError (invalid syntax or duplicate let)." }
+  ],
+  "typesAndOperators": [
+    { "category": "Primitives (7)", "items": ["string", "number", "bigint", "boolean", "undefined", "null", "symbol"], "note": "Everything else is an object (arrays, functions, dates). typeof null === 'object' is a historic quirk." },
+    { "category": "Falsy values", "items": ["false", "0", "-0", "0n", "''", "null", "undefined", "NaN"], "note": "All other values (including [] and {}) are truthy." },
+    { "category": "Operators", "items": ["+ - * / % **", "= += -= *= /= ??= ||= &&=", "== != === !== < > <= >=", "&& || !", "??", "?.", "a ? b : c", "...", "typeof", "instanceof", "in"], "note": "Prefer === and !== over == and !=." },
+    { "category": "Control flow & modern syntax", "items": ["if / else if / else", "switch", "for / for...of / for...in", "while / do...while", "try / catch / finally / throw", "template literals", "destructuring", "default params", "spread", "import / export", "classes", "async / await / Promises"], "note": "for...of iterates values of iterables; for...in iterates enumerable keys." }
+  ],
+  "builtins": [
+    { "group": "Array", "items": ["push", "pop", "shift", "unshift", "slice", "splice", "concat", "join", "indexOf", "includes", "find", "findIndex", "filter", "map", "reduce", "forEach", "some", "every", "sort", "reverse", "flat", "flatMap", "at", "Array.isArray", "Array.from"], "example": "['Dune', 'Jaws'].map(m => m.toUpperCase())" },
+    { "group": "String", "items": ["length", "charAt", "at", "slice", "substring", "split", "trim", "toUpperCase", "toLowerCase", "includes", "startsWith", "endsWith", "indexOf", "replace", "replaceAll", "padStart", "padEnd", "repeat"], "example": "'  Ticket 07  '.trim().toUpperCase()" },
+    { "group": "Object & JSON", "items": ["Object.keys", "Object.values", "Object.entries", "Object.assign", "Object.freeze", "{ ...obj }", "hasOwnProperty", "JSON.stringify", "JSON.parse"], "example": "Object.entries({ seat: 'A1', price: 12 })" },
+    { "group": "Number & Math", "items": ["Number", "parseInt", "parseFloat", "isNaN", "toFixed", "Math.round", "Math.floor", "Math.ceil", "Math.max", "Math.min", "Math.random", "Math.abs", "Math.pow"], "example": "Math.round(14.6)" },
+    { "group": "DOM & Events", "items": ["document.getElementById", "querySelector", "querySelectorAll", "createElement", "appendChild", "append", "remove", "textContent", "innerHTML (avoid untrusted)", "setAttribute", "classList.add/remove/toggle", "addEventListener", "event.preventDefault()", "form.checkValidity()", "FormData"], "example": "document.querySelector('#box').textContent = 'Ready'" },
+    { "group": "Async & Timers", "items": ["setTimeout", "setInterval", "clearTimeout", "Promise", "then", "catch", "async / await", "fetch"], "example": "await new Promise(r => setTimeout(r, 100))" }
+  ]
+}

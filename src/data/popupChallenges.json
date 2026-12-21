@@ -1,0 +1,270 @@
+{
+  "definitions": [
+    { "name": "alert(message)", "purpose": "Shows a message with an OK button; blocks page execution until dismissed.", "returns": "undefined", "note": "Window method; cannot be styled; browsers may suppress repeated alerts." },
+    { "name": "confirm(message)", "purpose": "Shows a message with OK and Cancel buttons; blocks execution.", "returns": "true (OK) or false (Cancel)", "note": "Always returns a boolean, never a string." },
+    { "name": "prompt(message, defaultValue)", "purpose": "Asks the user for text input with OK and Cancel; blocks execution.", "returns": "string (possibly '') on OK, or null on Cancel", "note": "Never returns a number — convert with Number() if arithmetic is needed." },
+    { "name": "<dialog>", "purpose": "Native modal/non-modal dialog element with show(), showModal(), close(returnValue), and <form method='dialog'>.", "returns": "dialog.returnValue", "note": "showModal() places it in the top layer, makes the background inert, and Esc fires cancel then close." },
+    { "name": "Popover API", "purpose": "Lightweight overlay via <button popovertarget='tip'> and <div id='tip' popover>; light-dismiss by default.", "returns": "togglePopover() boolean (open state)", "note": "Supports popover='auto' or popover='manual', :popover-open, and beforetoggle/toggle events." },
+    { "name": "Toasts & Status", "purpose": "Non-blocking feedback banners using role='status' / aria-live='polite' or role='alert' for urgent messages.", "returns": "Non-blocking UI", "note": "Prefer toasts, popovers, and <dialog> over blocking alert/confirm/prompt." },
+    { "name": "console methods", "purpose": "Debugging outputs: log, info, warn, error, debug, table, group/groupEnd, time/timeEnd, count, assert, clear.", "returns": "undefined", "note": "DevTools-only output; never blocks the page." }
+  ],
+  "scenes": [
+    { "id": 1, "title": "1. The Three Classics", "desc": "alert, confirm, prompt, return values, and page blocking" },
+    { "id": 2, "title": "2. Reading the Audience", "desc": "Cancel, null, empty string, Number() conversion & validation loops" },
+    { "id": 3, "title": "3. Console & Debugging", "desc": "console.log, info, warn, error, table, group, time, assert, count" },
+    { "id": 4, "title": "4. Custom Modals (<dialog>)", "desc": "showModal(), close(returnValue), <form method='dialog'> & events" },
+    { "id": 5, "title": "5. Popovers, Toasts & Tooltips", "desc": "popovertarget, :popover-open, aria-live='polite' & role='alert'" },
+    { "id": 6, "title": "6. Good Pop-up Manners", "desc": "Accessibility, non-blocking UI & when not to use alert" }
+  ],
+  "predictChallenges": [
+    {
+      "id": "pop-01a", "track": "popups", "scene": 1, "level": 1, "mode": "predict",
+      "title": "Confirm OK", "prompt": "Predict what console.log prints when the audience clicks OK.",
+      "fixtureHtml": "", "starterCode": "const ok = confirm('Buy ticket?'); console.log(ok);",
+      "audience": [{ "confirm": true }], "steps": [],
+      "expect": { "logs": ["true"] },
+      "hints": ["confirm() returns a boolean.", "Clicking OK yields true.", "true"],
+      "explanation": "confirm() returns true when OK is pressed.", "needsBrowser": false
+    },
+    {
+      "id": "pop-01b", "track": "popups", "scene": 1, "level": 1, "mode": "predict",
+      "title": "Confirm Cancel", "prompt": "Predict what console.log prints when the audience clicks Cancel.",
+      "fixtureHtml": "", "starterCode": "const ok = confirm('Buy ticket?'); console.log(ok);",
+      "audience": [{ "confirm": false }], "steps": [],
+      "expect": { "logs": ["false"] },
+      "hints": ["confirm() returns a boolean.", "Cancel yields false.", "false"],
+      "explanation": "confirm() returns false when Cancel is pressed.", "needsBrowser": false
+    },
+    {
+      "id": "pop-02a", "track": "popups", "scene": 1, "level": 1, "mode": "predict",
+      "title": "Prompt Default Untouched", "prompt": "The audience leaves the default text untouched and clicks OK. What logs?",
+      "fixtureHtml": "", "starterCode": "const name = prompt('Name?', 'Guest'); console.log(name);",
+      "audience": [{ "ok": true }], "steps": [],
+      "expect": { "logs": ["Guest"] },
+      "hints": ["Second argument to prompt() is the default value.", "Pressing OK without editing returns the default string.", "Guest"],
+      "explanation": "Leaving the default untouched and pressing OK returns 'Guest'.", "needsBrowser": false
+    },
+    {
+      "id": "pop-02b", "track": "popups", "scene": 1, "level": 1, "mode": "predict",
+      "title": "Prompt Typed Value", "prompt": "The audience types Vasu and clicks OK. What logs?",
+      "fixtureHtml": "", "starterCode": "const name = prompt('Name?', 'Guest'); console.log(name);",
+      "audience": [{ "prompt": "Vasu" }], "steps": [],
+      "expect": { "logs": ["Vasu"] },
+      "hints": ["prompt() returns the string typed by the user.", "Starts with V...", "Vasu"],
+      "explanation": "Typing Vasu and clicking OK returns 'Vasu'.", "needsBrowser": false
+    },
+    {
+      "id": "pop-02c", "track": "popups", "scene": 2, "level": 1, "mode": "predict",
+      "title": "Prompt Cancelled", "prompt": "The audience clicks Cancel on prompt(). What logs?",
+      "fixtureHtml": "", "starterCode": "const name = prompt('Name?', 'Guest'); console.log(name);",
+      "audience": [{ "prompt": null }], "steps": [],
+      "expect": { "logs": ["null"] },
+      "hints": ["Cancelling a prompt does NOT return an empty string.", "It returns a special primitive representing absence.", "null"],
+      "explanation": "Cancelling prompt() always returns null (even when a default value was supplied).", "needsBrowser": false
+    },
+    {
+      "id": "pop-02d", "track": "popups", "scene": 2, "level": 2, "mode": "predict",
+      "title": "Prompt Cleared Then OK", "prompt": "The audience clears the input box and clicks OK. What logs?",
+      "fixtureHtml": "", "starterCode": "const name = prompt('Name?', 'Guest'); console.log(JSON.stringify(name));",
+      "audience": [{ "prompt": "" }], "steps": [],
+      "expect": { "logs": ["\"\""] },
+      "hints": ["Clearing the box and clicking OK returns an empty string.", "JSON.stringify('') prints \"\".", "\"\""],
+      "explanation": "OK on an empty prompt field returns '' (empty string), distinct from null on Cancel.", "needsBrowser": false
+    },
+    {
+      "id": "pop-03", "track": "popups", "scene": 1, "level": 1, "mode": "predict",
+      "title": "Alert Return Value", "prompt": "What does alert('Hi') return?",
+      "fixtureHtml": "", "starterCode": "const r = alert('Hi'); console.log(r);",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["undefined"] },
+      "hints": ["alert() only displays a message; it carries no choice.", "Functions with no return value evaluate to...", "undefined"],
+      "explanation": "window.alert() always returns undefined.", "needsBrowser": false
+    },
+    {
+      "id": "pop-04", "track": "popups", "scene": 2, "level": 2, "mode": "predict",
+      "title": "Prompt Always Returns String", "prompt": "The audience types 3. What does console.log(typeof n, n + 1) print?",
+      "fixtureHtml": "", "starterCode": "const n = prompt('Seats?'); console.log(typeof n, n + 1);",
+      "audience": [{ "prompt": "3" }], "steps": [],
+      "expect": { "logs": ["string 31"] },
+      "hints": ["prompt() always returns a string, never a number.", "'3' + 1 concatenates!", "string 31"],
+      "explanation": "Because n is the string '3', typeof n is 'string' and '3' + 1 concatenates to '31'.", "needsBrowser": false
+    },
+    {
+      "id": "pop-05a", "track": "popups", "scene": 2, "level": 2, "mode": "predict",
+      "title": "Convert Prompt With Number()", "prompt": "The audience types 3. What logs?",
+      "fixtureHtml": "", "starterCode": "const n = Number(prompt('Seats?')); console.log(n + 1);",
+      "audience": [{ "prompt": "3" }], "steps": [],
+      "expect": { "logs": ["4"] },
+      "hints": ["Number('3') converts to numeric 3.", "3 + 1 = ?", "4"],
+      "explanation": "Number('3') is 3, so n + 1 evaluates to 4.", "needsBrowser": false
+    },
+    {
+      "id": "pop-05b", "track": "popups", "scene": 2, "level": 3, "mode": "predict",
+      "title": "Number(null) Trap on Cancel", "prompt": "The audience clicks Cancel on prompt(). What logs?",
+      "fixtureHtml": "", "starterCode": "const n = Number(prompt('Seats?')); console.log(n + 1);",
+      "audience": [{ "prompt": null }], "steps": [],
+      "expect": { "logs": ["1"] },
+      "hints": ["Cancel makes prompt() return null.", "Number(null) coerces to 0!", "1"],
+      "explanation": "Cancel returns null, and Number(null) is 0, so 0 + 1 logs 1. Always check for null before Number()!", "needsBrowser": false
+    },
+    {
+      "id": "pop-05c", "track": "popups", "scene": 2, "level": 2, "mode": "predict",
+      "title": "Non-Numeric Prompt With Number()", "prompt": "The audience types abc. What logs?",
+      "fixtureHtml": "", "starterCode": "const n = Number(prompt('Seats?')); console.log(n + 1);",
+      "audience": [{ "prompt": "abc" }], "steps": [],
+      "expect": { "logs": ["NaN"] },
+      "hints": ["Number('abc') fails to parse a number.", "NaN + 1 stays...", "NaN"],
+      "explanation": "Number('abc') is NaN, and any arithmetic with NaN produces NaN.", "needsBrowser": false
+    },
+    {
+      "id": "pop-06a", "track": "popups", "scene": 2, "level": 2, "mode": "predict",
+      "title": "Relational Comparison Coercion (18)", "prompt": "The audience types 18. What logs?",
+      "fixtureHtml": "", "starterCode": "const age = prompt('Age?'); console.log(age > 17 ? 'Adult' : 'Minor');",
+      "audience": [{ "prompt": "18" }], "steps": [],
+      "expect": { "logs": ["Adult"] },
+      "hints": ["Relational > converts '18' to 18.", "18 > 17 is true.", "Adult"],
+      "explanation": "'18' > 17 coerces '18' to number 18, which is greater than 17 -> 'Adult'.", "needsBrowser": false
+    },
+    {
+      "id": "pop-06b", "track": "popups", "scene": 2, "level": 3, "mode": "predict",
+      "title": "Relational Comparison With abc / Cancel", "prompt": "The audience clicks Cancel (or types abc). What logs?",
+      "fixtureHtml": "", "starterCode": "const age = prompt('Age?'); console.log(age > 17 ? 'Adult' : 'Minor');",
+      "audience": [{ "prompt": null }], "steps": [],
+      "expect": { "logs": ["Minor"] },
+      "hints": ["null > 17 becomes 0 > 17 (false); 'abc' > 17 becomes NaN > 17 (false).", "False picks the second branch.", "Minor"],
+      "explanation": "Both null (0) and 'abc' (NaN) are not > 17, so the ternary logs 'Minor'.", "needsBrowser": false
+    },
+    {
+      "id": "pop-07", "track": "popups", "scene": 1, "level": 1, "mode": "predict",
+      "title": "Branching Confirm -> Alert", "prompt": "The audience clicks OK. Predict what message alert() receives.",
+      "fixtureHtml": "", "starterCode": "if (confirm('Delete?')) { alert('Deleted'); } else { alert('Kept'); }",
+      "audience": [{ "confirm": true }], "steps": [],
+      "expect": { "logs": [], "calls": [{ "fn": "confirm", "result": true }, { "fn": "alert", "message": "Deleted" }] },
+      "hints": ["confirm('Delete?') returns true on OK.", "The if branch runs.", "Deleted"],
+      "explanation": "Because confirm() returned true, alert('Deleted') is called.", "needsBrowser": false
+    },
+    {
+      "id": "pop-08", "track": "popups", "scene": 2, "level": 3, "mode": "predict",
+      "title": "Validation Do-While Loop", "prompt": "Audience enters 9, then 0, then abc, then 4. How many prompts run and what logs?",
+      "fixtureHtml": "", "starterCode": "let seats; do { seats = Number(prompt('Seats 1-5?')); } while (!(seats >= 1 && seats <= 5)); console.log(seats);",
+      "audience": [{ "prompt": "9" }, { "prompt": "0" }, { "prompt": "abc" }, { "prompt": "4" }], "steps": [],
+      "expect": { "logs": ["4"], "calls": [{ "fn": "prompt" }, { "fn": "prompt" }, { "fn": "prompt" }, { "fn": "prompt" }] },
+      "hints": ["9, 0, and NaN all fail 1..5.", "The 4th input (4) passes the condition.", "4"],
+      "explanation": "The loop runs 4 times until seats is 4, then logs 4.", "needsBrowser": false
+    },
+    {
+      "id": "pop-09", "track": "popups", "scene": 2, "level": 2, "mode": "predict",
+      "title": "Adding Two Prompts Without Number()", "prompt": "Audience enters 2 then 3. What does alert() show?",
+      "fixtureHtml": "", "starterCode": "const a = prompt('A?'); const b = prompt('B?'); alert(a + b);",
+      "audience": [{ "prompt": "2" }, { "prompt": "3" }], "steps": [],
+      "expect": { "logs": [], "calls": [{ "fn": "prompt" }, { "fn": "prompt" }, { "fn": "alert", "message": "23" }] },
+      "hints": ["Both a and b are strings.", "'2' + '3' concatenates.", "23"],
+      "explanation": "Without Number(), '2' + '3' concatenates into '23'.", "needsBrowser": false
+    },
+    {
+      "id": "pop-10", "track": "popups", "scene": 1, "level": 1, "mode": "predict",
+      "title": "Confirm Ternary", "prompt": "Audience clicks Cancel. What logs?",
+      "fixtureHtml": "", "starterCode": "const s = confirm('Sure?') ? 'yes' : 'no'; console.log(s);",
+      "audience": [{ "confirm": false }], "steps": [],
+      "expect": { "logs": ["no"] },
+      "hints": ["Cancel returns false.", "false chooses the right side of ? :", "no"],
+      "explanation": "confirm() returns false on Cancel, selecting 'no'.", "needsBrowser": false
+    },
+    {
+      "id": "pop-11", "track": "popups", "scene": 3, "level": 1, "mode": "predict",
+      "title": "Multi-Argument console.log", "prompt": "What does console.log('a', 1, true) print?",
+      "fixtureHtml": "", "starterCode": "console.log('a', 1, true);",
+      "audience": [], "steps": [],
+      "expect": { "logs": ["a 1 true"] },
+      "hints": ["Multiple arguments to console.log are space-separated.", "Strings print without quotes.", "a 1 true"],
+      "explanation": "console.log joins multiple formatted arguments with a single space: a 1 true.", "needsBrowser": false
+    },
+    {
+      "id": "pop-12", "track": "popups", "scene": 4, "level": 2, "mode": "task",
+      "title": "Dialog Builder (Stage Mode)",
+      "prompt": "Open #d with showModal() when #open is clicked, and log d.returnValue when #d closes.",
+      "fixtureHtml": "<button id='open'>Open</button><dialog id='d'><form method='dialog'><button value='yes'>Yes</button><button value='no'>No</button></form></dialog>",
+      "starterCode": "const d = document.getElementById('d');\n// 1. Click #open -> d.showModal()\n// 2. Listen for 'close' on d -> console.log(d.returnValue)",
+      "audience": [],
+      "steps": [{ "do": "click", "target": "#open" }, { "do": "click", "target": "button[value='yes']" }],
+      "expect": { "logs": ["yes"] },
+      "ast": { "require": ["showModal", "addEventListener"] },
+      "hints": ["Use openBtn.addEventListener('click', () => d.showModal()).", "Listen for the 'close' event on d and log d.returnValue.", "d.addEventListener('close', () => console.log(d.returnValue));"],
+      "explanation": "<form method='dialog'> closes its ancestor <dialog> on submit and sets dialog.returnValue to the clicked button's value.",
+      "needsBrowser": true
+    }
+  ],
+  "audienceLabs": [
+    {
+      "id": "lab-seats",
+      "scene": 2,
+      "title": "Scripted Audience Lab: Ticket Checkout",
+      "prompt": "Ask for a seat count with prompt(), reject Cancel (if null, log 'Cancelled' and stop), convert to Number(), confirm purchase with confirm(), and alert the total (seats * 150) if confirmed.",
+      "starterCode": "const raw = prompt('How many seats?');\nif (raw === null) {\n  console.log('Cancelled');\n} else {\n  const seats = Number(raw);\n  if (confirm('Confirm ' + seats + ' seats?')) {\n    alert('Total: ' + (seats * 150));\n  }\n}",
+      "defaultAudience": [{ "prompt": "3" }, { "confirm": true }],
+      "expectedFlow": ["prompt", "confirm", "alert"],
+      "hints": [
+        "Check raw === null before calling Number(raw).",
+        "If confirm() returns true, call alert('Total: ' + (seats * 150)).",
+        "prompt -> check null -> Number() -> confirm() -> alert()"
+      ]
+    },
+    {
+      "id": "lab-boss",
+      "scene": 6,
+      "title": "Boss: Ticket Counter Receipt",
+      "prompt": "Chain prompt() for viewer name -> confirm() to book VIP (₹250) -> alert() confirmation, AND write the receipt summary into <dialog id='receipt'> (set textContent on #receipt-msg and call showModal() if available).",
+      "fixtureHtml": "<dialog id='receipt'><p id='receipt-msg'></p><form method='dialog'><button value='ok'>Close</button></form></dialog>",
+      "starterCode": "const viewer = prompt('Viewer name?', 'Guest');\nif (viewer !== null) {\n  if (confirm('Book VIP ticket for ' + viewer + '?')) {\n    alert('Booked for ' + viewer);\n    const dlg = document.getElementById('receipt');\n    document.getElementById('receipt-msg').textContent = 'Ticket: ' + viewer + ' (VIP)';\n    if (typeof dlg.showModal === 'function') dlg.showModal();\n    console.log(document.getElementById('receipt-msg').textContent);\n  }\n}",
+      "defaultAudience": [{ "prompt": "Vasu" }, { "confirm": true }],
+      "expectedFlow": ["prompt", "confirm", "alert"],
+      "hints": [
+        "Use prompt() -> confirm() -> alert(), then update #receipt-msg with textContent.",
+        "Call dlg.showModal() (guarded or direct) and log the receipt text.",
+        "See starter template structure with prompt, confirm, alert, and textContent."
+      ]
+    }
+  ],
+  "bugReels": [
+    {
+      "id": "bug-pop-1", "scene": 1,
+      "title": "Boolean vs String 'true'",
+      "broken": "if (confirm('Go?') == 'true') { console.log('go'); }",
+      "fix": "if (confirm('Go?')) { console.log('go'); }",
+      "check": { "audience": [{ "confirm": true }], "expectedLogs": ["go"] },
+      "explanation": "confirm() returns a boolean (true/false), and true == 'true' is actually false in JavaScript!"
+    },
+    {
+      "id": "bug-pop-2", "scene": 2,
+      "title": "Null Crash on Cancel",
+      "broken": "const name = prompt('Name?').trim();\nconsole.log(name);",
+      "fix": "const name = (prompt('Name?') ?? '').trim();\nconsole.log(name);",
+      "check": { "audience": [{ "prompt": null }], "expectedLogs": [""] },
+      "explanation": "Pressing Cancel makes prompt() return null, and calling .trim() on null throws TypeError. Use ?? '' first."
+    },
+    {
+      "id": "bug-pop-3", "scene": 2,
+      "title": "String Concatenation Instead of Addition",
+      "broken": "const total = prompt('Adults?') * 2 + prompt('Kids?');\nconsole.log(total);",
+      "fix": "const total = Number(prompt('Adults?')) * 2 + Number(prompt('Kids?'));\nconsole.log(total);",
+      "check": { "audience": [{ "prompt": "2" }, { "prompt": "3" }], "expectedLogs": ["7"] },
+      "explanation": "prompt() returns strings; * converts to number (4), then + with string '3' concatenates into '43'! Convert both with Number()."
+    },
+    {
+      "id": "bug-pop-4", "scene": 1,
+      "title": "Using alert() Instead of confirm()",
+      "broken": "const answer = alert('Continue?');\nif (answer) console.log('ok');",
+      "fix": "const answer = confirm('Continue?');\nif (answer) console.log('ok');",
+      "check": { "audience": [{ "confirm": true }], "expectedLogs": ["ok"] },
+      "explanation": "alert() always returns undefined; use confirm() when you need a boolean OK/Cancel answer."
+    },
+    {
+      "id": "bug-pop-5", "scene": 2,
+      "title": "Assignment Inside if()",
+      "broken": "if (prompt('Age?') = 18) { console.log('18'); }",
+      "fix": "if (Number(prompt('Age?')) === 18) { console.log('18'); }",
+      "check": { "audience": [{ "prompt": "18" }], "expectedLogs": ["18"] },
+      "explanation": "= is assignment (SyntaxError on a function call); use Number(prompt(...)) === 18."
+    }
+  ]
+}

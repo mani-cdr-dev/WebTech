@@ -1,0 +1,58 @@
+[
+  {
+    "id": "scope",
+    "title": "Scope Studio",
+    "subtitle": "var, let, const, hoisting, TDZ, shadowing & closures",
+    "href": "./javascript.html",
+    "badge": "Reel 04A",
+    "phase": 0
+  },
+  {
+    "id": "functions",
+    "title": "Function Workshop",
+    "subtitle": "12 JavaScript function forms checked by AST & sandbox",
+    "href": "./javascript.html#functions",
+    "badge": "Reel 04B",
+    "phase": 0
+  },
+  {
+    "id": "popups",
+    "title": "Pop-up Boxes & Dialogs",
+    "subtitle": "alert, confirm, prompt, <dialog>, Popover API & console",
+    "href": "./js-popups.html",
+    "badge": "Reel 05 · Phase 1",
+    "phase": 1
+  },
+  {
+    "id": "events",
+    "title": "Events & Triggers",
+    "subtitle": "Listeners, event catalog, capture/bubble flow, delegation & CustomEvent",
+    "href": "./js-events.html",
+    "badge": "Reel 06 · Phase 1",
+    "phase": 1
+  },
+  {
+    "id": "dom",
+    "title": "DOM Module",
+    "subtitle": "Tree visualiser, selecting, traversing, creating, XSS safety & Seat Map",
+    "href": "./js-dom.html",
+    "badge": "Reel 07 · Phase 1",
+    "phase": 1
+  },
+  {
+    "id": "core",
+    "title": "JS Core Language",
+    "subtitle": "Types, coercion, operators, loops, arrays, strings, objects, JSON, Math, Date & errors",
+    "href": "./js-core.html",
+    "badge": "Reel 08 · Phase 2",
+    "phase": 2
+  },
+  {
+    "id": "browser",
+    "title": "Browser & Async",
+    "subtitle": "URL, Web Storage, timers, event loop, Promises, async/await, fetch, classes, this & regex",
+    "href": "./js-browser.html",
+    "badge": "Reel 09 · Phase 3",
+    "phase": 3
+  }
+]

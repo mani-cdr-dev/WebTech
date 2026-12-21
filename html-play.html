@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HTML Scramble — webTcinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/main.css">
+  <style>
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.65rem;
+    }
+    .memory-card {
+      min-height: 74px;
+      padding: 0.65rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--ink-600);
+      background: var(--ink-900);
+      color: var(--ivory-100);
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .memory-card.flipped {
+      border-color: var(--gold-500);
+      background: var(--surface-hover);
+    }
+    .memory-card.matched {
+      border-color: var(--ok);
+      background: rgba(63, 207, 142, 0.14);
+    }
+    .skeleton-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--ink-600);
+      background: var(--ink-950);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .nest-zone {
+      border: 2px dashed var(--ink-600);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem;
+      background: var(--ink-900);
+      min-height: 90px;
+    }
+    .nest-zone:hover {
+      border-color: var(--gold-500);
+    }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main id="main-content" class="container page-main">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem;">
+      <div>
+        <p class="badge-chip gold" style="margin:0 0 0.35rem;">REEL 01 · MARKUP</p>
+        <h1 style="margin:0;font-size:clamp(2rem, 4vw, 3rem);">HTML Scramble</h1>
+        <p class="muted" style="margin:0.25rem 0 0;">6 Scenes · Tag Scramble, Syntax Assembler, Pair-Up, Nest Check, Bug Reel &amp; Final Cut.</p>
+      </div>
+      <div id="html-reels"></div>
+    </div>
+
+    <nav class="scene-strip" id="html-scene-strip" aria-label="HTML Scenes"></nav>
+
+    <div class="film-progress-wrap" style="margin-bottom:1.15rem;" aria-label="Scene progress">
+      <div class="film-progress-track">
+        <div class="film-progress-fill" id="html-scene-progress"></div>
+      </div>
+    </div>
+
+    <section id="html-stage" class="card"></section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="./src/pages/html-play.js"></script>
+</body>
+</html>

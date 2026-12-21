@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pop-up Boxes &amp; Dialogs — webTcinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main id="main-content" class="container page-main">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem;">
+      <div>
+        <p class="badge-chip gold" style="margin:0 0 0.35rem;">REEL 05 · POP-UPS &amp; DIALOGS</p>
+        <h1 style="margin:0;font-size:clamp(2rem, 4vw, 3rem);">Pop-up Boxes &amp; Dialogs</h1>
+        <p class="muted" style="margin:0.25rem 0 0;"><code>alert</code>, <code>confirm</code>, <code>prompt</code>, <code>console</code>, <code>&lt;dialog&gt;</code> &amp; Popover API — real blocking pop-ups never touch this page.</p>
+      </div>
+      <div id="pop-reels"></div>
+    </div>
+
+    <div id="js-curriculum-strip" class="scene-strip" aria-label="JavaScript Curriculum Map"></div>
+
+    <nav class="scene-strip" id="pop-scene-strip" aria-label="Pop-ups Scenes"></nav>
+
+    <div class="scene-strip" id="pop-mode-strip" aria-label="Pop-ups Modes">
+      <button type="button" class="scene-tab active" data-mode="predict">1. Predict the Audience</button>
+      <button type="button" class="scene-tab" data-mode="lab">2. Scripted Audience Lab</button>
+      <button type="button" class="scene-tab" data-mode="dialog">3. Dialog Builder</button>
+      <button type="button" class="scene-tab" data-mode="match">4. Match Pop-ups</button>
+      <button type="button" class="scene-tab" data-mode="bug">5. Bug Reel (5)</button>
+      <button type="button" class="scene-tab" data-mode="boss">6. Boss: Ticket Counter</button>
+    </div>
+
+    <section id="pop-stage" class="card"></section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="./src/pages/js-popups.js"></script>
+</body>
+</html>

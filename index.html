@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>webTcinema — Web Technologies Through Cinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main id="main-content" class="container page-main">
+    <section class="marquee-hero" aria-labelledby="hero-heading">
+      <div class="marquee-bulbs" aria-hidden="true"></div>
+      <div style="position:relative;z-index:1;display:grid;gap:1rem;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;">
+          <div>
+            <p class="badge-chip gold" style="margin:0 0 0.6rem;">WEB TECHNOLOGIES THROUGH CINEMA</p>
+            <h1 id="hero-heading" style="margin:0;font-size:clamp(2.2rem, 5vw, 3.6rem);">Now Showing at webTcinema</h1>
+            <p class="muted" style="max-width:62ch;margin:0.5rem 0 0;">
+              Lights. Camera. Code. Play through cinema-themed HTML, CSS, Forms, and JavaScript challenges. Earn Box Office XP, keep your Reels intact, and unlock every Premiere.
+            </p>
+          </div>
+          <div class="card" style="min-width:240px;background:var(--ink-900);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
+              <span class="muted" style="font-size:0.85rem;">Studio Rank</span>
+              <strong id="lobby-rank" style="color:var(--gold-500);">Extra</strong>
+            </div>
+            <p id="lobby-progress-text" class="muted" style="margin:0.25rem 0 0;font-size:0.85rem;"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="now-showing-heading" style="margin-top:2rem;">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:1rem;">
+        <h2 id="now-showing-heading" class="cinema-title" style="margin:0;font-size:2rem;">Now Showing &amp; Coming Soon</h2>
+        <span class="muted" style="font-size:0.88rem;">Powered by <code>src/modules/registry.js</code></span>
+      </div>
+      <div id="poster-grid" class="grid-posters"></div>
+    </section>
+
+    <section aria-labelledby="badges-heading" style="margin-top:2.25rem;">
+      <h2 id="badges-heading" class="cinema-title" style="margin:0 0 0.85rem;font-size:1.75rem;">Box Office Awards</h2>
+      <div id="lobby-badges" class="card" style="display:flex;flex-wrap:wrap;gap:0.6rem;"></div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="./src/pages/index.js"></script>
+</body>
+</html>

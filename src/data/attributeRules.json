@@ -1,0 +1,285 @@
+{
+  "universal": ["name", "id", "type", "value", "disabled", "form", "autofocus"],
+  "universalExceptions": {
+    "hidden": ["autofocus"]
+  },
+  "typeAttrs": {
+    "text": ["autocomplete", "list", "maxlength", "minlength", "pattern", "placeholder", "readonly", "required", "size"],
+    "search": ["autocomplete", "list", "maxlength", "minlength", "pattern", "placeholder", "readonly", "required", "size"],
+    "url": ["autocomplete", "list", "maxlength", "minlength", "pattern", "placeholder", "readonly", "required", "size"],
+    "tel": ["autocomplete", "list", "maxlength", "minlength", "pattern", "placeholder", "readonly", "required", "size"],
+    "email": ["autocomplete", "list", "maxlength", "minlength", "pattern", "placeholder", "readonly", "required", "size", "multiple"],
+    "password": ["autocomplete", "maxlength", "minlength", "pattern", "placeholder", "readonly", "required", "size"],
+    "number": ["autocomplete", "list", "max", "min", "placeholder", "readonly", "required", "step"],
+    "date": ["autocomplete", "list", "max", "min", "readonly", "required", "step"],
+    "time": ["autocomplete", "list", "max", "min", "readonly", "required", "step"],
+    "datetime-local": ["autocomplete", "list", "max", "min", "readonly", "required", "step"],
+    "month": ["autocomplete", "list", "max", "min", "readonly", "required", "step"],
+    "week": ["autocomplete", "list", "max", "min", "readonly", "required", "step"],
+    "range": ["autocomplete", "list", "max", "min", "step"],
+    "color": ["autocomplete", "list"],
+    "radio": ["checked", "required"],
+    "checkbox": ["checked", "required"],
+    "file": ["accept", "capture", "multiple", "required"],
+    "submit": ["formaction", "formenctype", "formmethod", "formnovalidate", "formtarget"],
+    "image": ["alt", "src", "width", "height", "formaction", "formenctype", "formmethod", "formnovalidate", "formtarget"],
+    "reset": [],
+    "button": [],
+    "hidden": []
+  },
+  "elementAttrs": {
+    "form": ["action", "method", "target", "enctype", "autocomplete", "novalidate", "accept-charset", "name"],
+    "input": ["type", "name", "id", "value", "disabled", "form", "autofocus"],
+    "textarea": ["rows", "cols", "name", "placeholder", "required", "readonly", "disabled", "maxlength", "minlength", "autocomplete", "autofocus", "wrap", "form", "dirname"],
+    "select": ["name", "multiple", "size", "required", "disabled", "autocomplete", "autofocus", "form"],
+    "option": ["value", "selected", "disabled", "label"],
+    "optgroup": ["label", "disabled"],
+    "button": ["type", "name", "value", "disabled", "autofocus", "form", "formaction", "formenctype", "formmethod", "formnovalidate", "formtarget"],
+    "fieldset": ["disabled", "name", "form"],
+    "label": ["for"],
+    "datalist": [],
+    "output": ["for", "form", "name"],
+    "progress": ["value", "max"],
+    "meter": ["value", "min", "max", "low", "high", "optimum"],
+    "legend": []
+  },
+  "whyNot": [
+    {
+      "attrs": ["placeholder"],
+      "targets": ["date", "time", "month", "week", "datetime-local"],
+      "note": "Browsers render a native date/time picker, so placeholder is ignored. Use min, max, step, or required."
+    },
+    {
+      "attrs": ["placeholder"],
+      "targets": ["range", "color", "checkbox", "radio", "file", "submit", "reset", "button", "image", "hidden"],
+      "note": "There is no text box to type into, so placeholder does not apply."
+    },
+    {
+      "attrs": ["maxlength", "minlength"],
+      "targets": ["number", "range", "date", "time", "datetime-local", "month", "week"],
+      "note": "maxlength and minlength count characters, not numeric or date ranges. Use min and max instead."
+    },
+    {
+      "attrs": ["pattern"],
+      "targets": ["number", "date", "time", "datetime-local", "month", "week", "range", "color", "checkbox", "radio", "file"],
+      "note": "pattern only validates text-like inputs (text, search, tel, url, email, password). Use min, max, or step here."
+    },
+    {
+      "attrs": ["min", "max", "step"],
+      "targets": ["text", "email", "password", "tel", "url", "search"],
+      "note": "min, max, and step limit numeric and date/time values. For text length, use minlength and maxlength."
+    },
+    {
+      "attrs": ["checked"],
+      "targets": ["text", "password", "email", "number", "tel", "url", "search", "date", "time", "datetime-local", "month", "week", "range", "color", "file", "submit", "reset", "button", "image", "hidden", "option", "select"],
+      "note": "Only checkbox and radio inputs can use checked. For <option>, use selected."
+    },
+    {
+      "attrs": ["accept", "capture"],
+      "targets": ["text", "password", "email", "number", "tel", "url", "search", "date", "time", "datetime-local", "month", "week", "range", "color", "radio", "checkbox", "submit", "reset", "button", "image", "hidden", "form", "select"],
+      "note": "accept and capture only describe file choosers (<input type='file'>)."
+    },
+    {
+      "attrs": ["multiple"],
+      "targets": ["text", "password", "number", "tel", "url", "search", "date", "time", "datetime-local", "month", "week", "range", "color", "radio", "checkbox"],
+      "note": "Only email, file, and <select> accept multiple values."
+    },
+    {
+      "attrs": ["required"],
+      "targets": ["range", "color", "hidden", "submit", "reset", "button", "image"],
+      "note": "range, color, hidden, and button types always have a default value or action, so required is meaningless."
+    },
+    {
+      "attrs": ["readonly"],
+      "targets": ["checkbox", "radio", "range", "color", "file", "submit", "reset", "button", "image", "hidden"],
+      "note": "readonly is not supported on non-text/non-picker controls like checkbox, radio, range, color, or file. Use disabled instead."
+    },
+    {
+      "attrs": ["size"],
+      "targets": ["number", "date", "time", "datetime-local", "month", "week", "range", "color", "radio", "checkbox", "file"],
+      "note": "size only sets character width on text-like inputs or row count on <select>. Control width with CSS instead."
+    },
+    {
+      "attrs": ["enctype", "action", "method", "novalidate", "accept-charset"],
+      "targets": ["input", "text", "email", "file", "submit", "image"],
+      "note": "action, method, enctype, novalidate, and accept-charset belong on <form>. On submit/image buttons use formaction, formmethod, formenctype, or formnovalidate."
+    },
+    {
+      "attrs": ["autocomplete"],
+      "targets": ["checkbox", "radio", "file", "submit", "reset", "button", "image", "hidden"],
+      "note": "autocomplete is not applicable to choice, file, hidden, or button input types."
+    },
+    {
+      "attrs": ["list"],
+      "targets": ["checkbox", "radio", "file", "password", "submit", "reset", "button", "image", "hidden"],
+      "note": "list is not supported on password, choice, file, hidden, or button types; it works with text-like (except password), number, date/time, range, and color."
+    },
+    {
+      "attrs": ["action"],
+      "targets": ["button"],
+      "note": "On <button>, use formaction to override the <form>'s action URL."
+    },
+    {
+      "attrs": ["value"],
+      "targets": ["form", "fieldset"],
+      "note": "value is not an attribute of <form> or <fieldset>."
+    },
+    {
+      "attrs": ["rows", "cols"],
+      "targets": ["input", "text", "textarea-wrong-no"],
+      "note": "rows and cols belong to <textarea>, not <input>."
+    },
+    {
+      "attrs": ["min", "max"],
+      "targets": ["progress"],
+      "note": "<progress> only has max (it always starts at 0). <meter> supports both min and max."
+    }
+  ],
+  "rounds": [
+    {
+      "id": "form-container",
+      "title": "Scene 1: Form Container",
+      "subtitle": "Wire the <form> envelope and submission attributes",
+      "elements": ["form"],
+      "types": [],
+      "attributes": ["action", "method", "enctype", "target", "novalidate", "autocomplete", "accept-charset", "name"],
+      "codeTake": {
+        "prompt": "Write a <form> using action='/book', method='post', and novalidate.",
+        "required": { "element": "form", "attrs": { "action": "/book", "method": "post", "novalidate": true } },
+        "modelAnswer": "<form action='/book' method='post' novalidate>\n  <button type='submit'>Book Ticket</button>\n</form>",
+        "explanation": "action sets the destination URL, method='post' sends the body, and novalidate skips native browser validation on submit."
+      }
+    },
+    {
+      "id": "text-like",
+      "title": "Scene 2: Text-Like Inputs",
+      "subtitle": "Connect <input> types for text, email, password, tel, url, and search",
+      "elements": ["input"],
+      "types": ["text", "password", "email", "tel", "url", "search"],
+      "attributes": ["placeholder", "maxlength", "minlength", "pattern", "size", "required", "readonly", "list", "multiple"],
+      "codeTake": {
+        "prompt": "Write an <input> with type='email', required, and a placeholder.",
+        "required": { "element": "input", "type": "email", "attrs": { "required": true, "placeholder": "*" } },
+        "modelAnswer": "<input type='email' name='mail' placeholder='you@example.com' required>",
+        "explanation": "type='email' validates email syntax, placeholder shows a hint when empty, and required blocks empty submission."
+      }
+    },
+    {
+      "id": "date-time",
+      "title": "Scene 3: Date & Time Inputs",
+      "subtitle": "Match pickers with min, max, step — and spot the placeholder trap",
+      "elements": ["input"],
+      "types": ["date", "time", "datetime-local", "month", "week"],
+      "attributes": ["min", "max", "step", "required", "readonly", "list", "placeholder"],
+      "codeTake": {
+        "prompt": "Write an <input> with type='date' plus valid min and max dates.",
+        "required": { "element": "input", "type": "date", "attrs": { "min": "*", "max": "*" } },
+        "modelAnswer": "<input type='date' name='dob' min='2000-01-01' max='2030-12-31'>",
+        "explanation": "Date inputs use ISO YYYY-MM-DD strings for min and max; placeholder does not work on native date pickers."
+      }
+    },
+    {
+      "id": "number-range-color",
+      "title": "Scene 4: Number, Range & Color",
+      "subtitle": "Wire numeric bounds, sliders, and colour pickers",
+      "elements": ["input"],
+      "types": ["number", "range", "color"],
+      "attributes": ["min", "max", "step", "list", "placeholder", "required", "autocomplete"],
+      "codeTake": {
+        "prompt": "Write an <input> with type='number', min, max, and step.",
+        "required": { "element": "input", "type": "number", "attrs": { "min": "*", "max": "*", "step": "*" } },
+        "modelAnswer": "<input type='number' name='qty' min='1' max='10' step='1'>",
+        "explanation": "min, max, and step define valid numeric bounds and increments. Remember: range and color do not support required."
+      }
+    },
+    {
+      "id": "choice-controls",
+      "title": "Scene 5: Choice Controls",
+      "subtitle": "Radio, checkbox, select, option, optgroup, and datalist",
+      "elements": ["select", "option", "optgroup", "datalist", "label"],
+      "types": ["radio", "checkbox"],
+      "attributes": ["multiple", "size", "checked", "required", "disabled", "list", "value"],
+      "codeTake": {
+        "prompt": "Write a <select> containing an <optgroup label='...'> and at least two <option> elements.",
+        "required": { "element": "select", "children": ["optgroup", "option"] },
+        "modelAnswer": "<select name='show'>\n  <optgroup label='Evening'>\n    <option value='7'>7 PM</option>\n    <option value='9'>9 PM</option>\n  </optgroup>\n</select>",
+        "explanation": "<optgroup> requires a label attribute and groups <option> elements inside <select>."
+      }
+    },
+    {
+      "id": "files",
+      "title": "Scene 6: File Uploads",
+      "subtitle": "Connect file inputs, accept filters, capture, and form enctype",
+      "elements": ["input", "form"],
+      "types": ["file", "image"],
+      "attributes": ["accept", "multiple", "capture", "enctype", "required"],
+      "codeTake": {
+        "prompt": "Write an <input> with type='file', accept, and multiple.",
+        "required": { "element": "input", "type": "file", "attrs": { "accept": "*", "multiple": true } },
+        "modelAnswer": "<input type='file' name='posters' accept='image/*' multiple>",
+        "explanation": "accept restricts file types in the picker, multiple allows choosing several files, and the enclosing <form> needs enctype='multipart/form-data'."
+      }
+    },
+    {
+      "id": "buttons",
+      "title": "Scene 7: Buttons & Hidden",
+      "subtitle": "Distinguish <button> vs <input> button types and formaction",
+      "elements": ["button"],
+      "types": ["submit", "reset", "button", "image", "hidden"],
+      "attributes": ["type", "value", "name", "disabled", "form", "autofocus", "formaction"],
+      "codeTake": {
+        "prompt": "Write a <button> with type='submit' and visible label text.",
+        "required": { "element": "button", "attrs": { "type": "submit" }, "hasText": true },
+        "modelAnswer": "<button type='submit'>Send</button>",
+        "explanation": "<button> takes submit (default), reset, or button for type, and allows rich label text inside."
+      }
+    },
+    {
+      "id": "grouping-feedback",
+      "title": "Scene 8: Grouping & Feedback",
+      "subtitle": "Fieldset, legend, label, output, progress, and meter",
+      "elements": ["fieldset", "legend", "label", "output", "progress", "meter"],
+      "types": [],
+      "attributes": ["disabled", "form", "name", "for", "value", "max", "min"],
+      "codeTake": {
+        "prompt": "Write a <meter> with value, min, max, low, high, and optimum.",
+        "required": { "element": "meter", "attrs": { "value": "*", "min": "*", "max": "*", "low": "*", "high": "*", "optimum": "*" } },
+        "modelAnswer": "<meter value='6' min='0' max='10' low='3' high='8' optimum='10'></meter>",
+        "explanation": "<meter> represents a scalar gauge in a known range; <progress> only tracks task completion with value and max."
+      }
+    },
+    {
+      "id": "directors-cut",
+      "title": "Scene 9: Director's Cut (Timed Mix)",
+      "subtitle": "90-second random reel across elements, input types, and attributes",
+      "timedSeconds": 90,
+      "randomMix": true,
+      "elements": ["form", "input", "textarea", "select", "label", "button", "meter", "progress"],
+      "types": ["text", "email", "number", "date", "file", "checkbox", "radio", "range", "color", "hidden"],
+      "attributes": ["action", "method", "enctype", "placeholder", "required", "min", "max", "step", "minlength", "maxlength", "pattern", "accept", "multiple", "checked", "for", "list"]
+    }
+  ],
+  "codeTakes": [
+    { "id": "ct-date", "title": "input + date + min, max", "prompt": "Write an <input> with type='date', min, and max.", "required": { "element": "input", "type": "date", "attrs": { "min": "*", "max": "*" } }, "modelAnswer": "<input type='date' name='dob' min='2000-01-01' max='2030-12-31'>", "explanation": "Uses ISO YYYY-MM-DD bounds for min and max." },
+    { "id": "ct-email", "title": "input + email + required, placeholder", "prompt": "Write an <input> with type='email', required, and placeholder.", "required": { "element": "input", "type": "email", "attrs": { "required": true, "placeholder": "*" } }, "modelAnswer": "<input type='email' name='mail' placeholder='you@example.com' required>", "explanation": "Email input with built-in format validation and placeholder hint." },
+    { "id": "ct-password", "title": "input + password + minlength", "prompt": "Write a required <input> with type='password' and minlength.", "required": { "element": "input", "type": "password", "attrs": { "minlength": "*", "required": true } }, "modelAnswer": "<input type='password' name='pw' minlength='8' required>", "explanation": "Masks characters and enforces a minimum character length." },
+    { "id": "ct-tel", "title": "input + tel + pattern", "prompt": "Write an <input> with type='tel', pattern, and title.", "required": { "element": "input", "type": "tel", "attrs": { "pattern": "*", "title": "*" } }, "modelAnswer": "<input type='tel' name='phone' pattern='[0-9]{10}' title='10 digits'>", "explanation": "tel has no automatic pattern, so pattern + title enforces and explains the format." },
+    { "id": "ct-number", "title": "input + number + min, max, step", "prompt": "Write an <input> with type='number', min, max, and step.", "required": { "element": "input", "type": "number", "attrs": { "min": "*", "max": "*", "step": "*" } }, "modelAnswer": "<input type='number' name='qty' min='1' max='10' step='1'>", "explanation": "Restricts numeric entries to integer steps between 1 and 10." },
+    { "id": "ct-range-list", "title": "input + range + list", "prompt": "Write a range <input> linked via list to a <datalist> with options.", "required": { "element": "input", "type": "range", "attrs": { "list": "*" }, "needsDatalist": true }, "modelAnswer": "<input type='range' name='vol' min='0' max='10' list='marks'>\n<datalist id='marks'>\n  <option value='0'></option>\n  <option value='5'></option>\n  <option value='10'></option>\n</datalist>", "explanation": "The input's list attribute must match the datalist's id." },
+    { "id": "ct-file-multi", "title": "input + file + accept, multiple", "prompt": "Write a file <input> with accept and multiple.", "required": { "element": "input", "type": "file", "attrs": { "accept": "*", "multiple": true } }, "modelAnswer": "<input type='file' name='posters' accept='image/*' multiple>", "explanation": "Filters selectable files and permits multi-file selection." },
+    { "id": "ct-file-capture", "title": "input + file + capture", "prompt": "Write a file <input> with accept='image/*' and capture.", "required": { "element": "input", "type": "file", "attrs": { "accept": "*", "capture": "*" } }, "modelAnswer": "<input type='file' name='shot' accept='image/*' capture='environment'>", "explanation": "capture hints mobile devices to open the rear or front camera." },
+    { "id": "ct-checkbox", "title": "input + checkbox + checked", "prompt": "Write a pre-checked checkbox inside a <label>.", "required": { "element": "input", "type": "checkbox", "attrs": { "checked": true }, "parent": "label" }, "modelAnswer": "<label><input type='checkbox' name='news' checked> Newsletter</label>", "explanation": "Wrapping the checkbox in <label> makes the text clickable too." },
+    { "id": "ct-radio", "title": "input + radio group", "prompt": "Write a radio <input> with name, value, and checked.", "required": { "element": "input", "type": "radio", "attrs": { "name": "*", "value": "*", "checked": true } }, "modelAnswer": "<label><input type='radio' name='seat' value='front' checked> Front</label>\n<label><input type='radio' name='seat' value='back'> Back</label>", "explanation": "Radios sharing the same name form a mutually exclusive group." },
+    { "id": "ct-form-novalidate", "title": "form + action, method, novalidate", "prompt": "Write a <form> with action, method='post', and novalidate.", "required": { "element": "form", "attrs": { "action": "*", "method": "post", "novalidate": true } }, "modelAnswer": "<form action='/book' method='post' novalidate>\n  <button type='submit'>Book</button>\n</form>", "explanation": "Disables built-in validation while posting to /book." },
+    { "id": "ct-form-enctype", "title": "form + enctype for uploads", "prompt": "Write a <form> configured for file uploads (method='post' and multipart enctype).", "required": { "element": "form", "attrs": { "action": "*", "method": "post", "enctype": "multipart/form-data" } }, "modelAnswer": "<form action='/upload' method='post' enctype='multipart/form-data'>\n  <input type='file' name='clip'>\n</form>", "explanation": "File uploads require method='post' and enctype='multipart/form-data'." },
+    { "id": "ct-select-optgroup", "title": "select + option + optgroup", "prompt": "Write a <select> with an <optgroup label='...'> and <option> children.", "required": { "element": "select", "children": ["optgroup", "option"] }, "modelAnswer": "<select name='show'>\n  <optgroup label='Evening'>\n    <option value='7'>7 PM</option>\n    <option value='9'>9 PM</option>\n  </optgroup>\n</select>", "explanation": "<optgroup> organizes options under a required label." },
+    { "id": "ct-datalist", "title": "input + list + datalist", "prompt": "Write a text <input> linked via list to a matching <datalist>.", "required": { "element": "input", "type": "text", "attrs": { "list": "*" }, "needsDatalist": true }, "modelAnswer": "<input type='text' name='city' list='cities'>\n<datalist id='cities'>\n  <option value='Vijayawada'></option>\n  <option value='Guntur'></option>\n</datalist>", "explanation": "Provides dropdown suggestions without restricting custom typing." },
+    { "id": "ct-fieldset", "title": "fieldset + legend", "prompt": "Write a <fieldset> whose first child is a <legend>.", "required": { "element": "fieldset", "children": ["legend"] }, "modelAnswer": "<fieldset>\n  <legend>Ticket</legend>\n  <label>Qty <input type='number' name='q' min='1'></label>\n</fieldset>", "explanation": "<fieldset> groups related controls and <legend> labels the group." },
+    { "id": "ct-output", "title": "output + for", "prompt": "Write an <output> element with name and for referencing an id.", "required": { "element": "output", "attrs": { "name": "*", "for": "*" } }, "modelAnswer": "<form oninput=\"t.value = Number(a.value) + Number(b.value)\">\n  <input type='number' id='a' value='1'> +\n  <input type='number' id='b' value='2'> =\n  <output id='t' name='t' for='a b'>3</output>\n</form>", "explanation": "output's for attribute lists the space-separated IDs contributing to the result." },
+    { "id": "ct-progress", "title": "progress", "prompt": "Write a <progress> bar with value and max.", "required": { "element": "progress", "attrs": { "value": "*", "max": "*" } }, "modelAnswer": "<progress value='40' max='100'></progress>", "explanation": "<progress> shows completion out of max (starts at 0, no min)." },
+    { "id": "ct-meter", "title": "meter", "prompt": "Write a <meter> gauge with value, min, max, low, high, and optimum.", "required": { "element": "meter", "attrs": { "value": "*", "min": "*", "max": "*", "low": "*", "high": "*", "optimum": "*" } }, "modelAnswer": "<meter value='6' min='0' max='10' low='3' high='8' optimum='10'></meter>", "explanation": "<meter> colours the gauge based on low, high, and optimum thresholds." },
+    { "id": "ct-button", "title": "button types", "prompt": "Write a <button> with type='button' and text content.", "required": { "element": "button", "attrs": { "type": "button" }, "hasText": true }, "modelAnswer": "<button type='button'>Preview</button>", "explanation": "type='button' prevents accidental form submission when clicked." },
+    { "id": "ct-textarea", "title": "textarea", "prompt": "Write a <textarea> with rows, cols, maxlength, and placeholder.", "required": { "element": "textarea", "attrs": { "rows": "*", "cols": "*", "maxlength": "*", "placeholder": "*" } }, "modelAnswer": "<textarea name='review' rows='4' cols='40' maxlength='300' placeholder='Your review'></textarea>", "explanation": "<textarea> is not a void element and uses rows/cols instead of size." },
+    { "id": "ct-hidden", "title": "input + hidden", "prompt": "Write a hidden <input> with name and value.", "required": { "element": "input", "type": "hidden", "attrs": { "name": "*", "value": "*" } }, "modelAnswer": "<input type='hidden' name='token' value='abc123'>", "explanation": "Hidden inputs carry data on submit without rendering on screen." }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "webt-world",
+  "version": "1.0.0",
+  "description": "webTcinema — Web Technologies Through Cinema. Cinema-themed HTML, CSS, Forms, and JavaScript practice studio.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "verify-data": "node scripts/verify-data.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "acorn": "^8.14.0"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

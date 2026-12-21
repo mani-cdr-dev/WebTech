@@ -1,0 +1,230 @@
+{
+  "scenes": [
+    { "id": 1, "title": "1. BOM & URL / URLSearchParams", "desc": "window, location, history, navigator, screen, URL & query params" },
+    { "id": 2, "title": "2. Web Storage (Shimmed)", "desc": "localStorage, sessionStorage, string coercion, JSON & limits" },
+    { "id": 3, "title": "3. Timers & The Event Loop", "desc": "setTimeout, setInterval, microtasks vs macrotasks, call stack" },
+    { "id": 4, "title": "4. Promises & async/await", "desc": "then/catch/finally, Promise.all, race, allSettled, try/catch await" },
+    { "id": 5, "title": "5. Fetch (Mocked Routes)", "desc": "fetch(), response.ok, status 404 vs network rejection" },
+    { "id": 6, "title": "6. Classes, this & call/apply/bind", "desc": "this binding, arrow lexical this, private #fields, static, super" },
+    { "id": 7, "title": "7. ES Modules & Regular Expressions", "desc": "import/export Syntax Assembler + regex test/match/replace groups" }
+  ],
+  "predictChallenges": [
+    {
+      "id": "br-01", "track": "browser", "scene": 3, "level": 3, "mode": "predict",
+      "title": "Microtasks Run Before Timers",
+      "prompt": "Predict the exact console log order of sync logs, Promise.then, and setTimeout(..., 0).",
+      "starterCode": "console.log('1');\nsetTimeout(() => console.log('2'), 0);\nPromise.resolve().then(() => console.log('3'));\nconsole.log('4');",
+      "asyncWaitMs": 50,
+      "expect": { "logs": ["1", "4", "3", "2"] },
+      "hints": ["Synchronous code runs first (1, 4).", "Microtask queue (Promise.then -> 3) drains before macrotask timers (2).", "1 4 3 2"],
+      "explanation": "Sync logs 1 and 4 first, then microtask 3 runs before timer callback 2.", "needsBrowser": false
+    },
+    {
+      "id": "br-02", "track": "browser", "scene": 4, "level": 3, "mode": "predict",
+      "title": "async / await Microtask Pause",
+      "prompt": "f() runs console.log('a'), await null, console.log('b'), followed by console.log('c'). Predict log order.",
+      "starterCode": "async function f() { console.log('a'); await null; console.log('b'); }\nf();\nconsole.log('c');",
+      "asyncWaitMs": 30,
+      "expect": { "logs": ["a", "c", "b"] },
+      "hints": ["Code before the first await runs synchronously ('a').", "await yields to the microtask queue, so 'c' runs before 'b'.", "a c b"],
+      "explanation": "Code before await runs synchronously ('a'), await schedules the remainder as a microtask so 'c' runs next, then 'b'.", "needsBrowser": false
+    },
+    {
+      "id": "br-03", "track": "browser", "scene": 4, "level": 2, "mode": "predict",
+      "title": "Promise Chain catch & finally",
+      "prompt": "Predict what catch and finally log in this Promise chain.",
+      "starterCode": "Promise.resolve(1)\n  .then(v => v + 1)\n  .then(v => { throw new Error('x' + v); })\n  .catch(e => console.log(e.message))\n  .finally(() => console.log('done'));",
+      "asyncWaitMs": 30,
+      "expect": { "logs": ["x2", "done"] },
+      "hints": ["1 + 1 = 2, throws Error('x2').", "catch logs 'x2', then finally logs 'done'.", "x2 done"],
+      "explanation": "The chain throws 'x2', catch handles it and logs 'x2', and finally always runs after ('done').", "needsBrowser": false
+    },
+    {
+      "id": "br-04", "track": "browser", "scene": 4, "level": 1, "mode": "predict",
+      "title": "Promise.all",
+      "prompt": "Predict Promise.all([1, Promise.resolve(2)]).",
+      "starterCode": "Promise.all([1, Promise.resolve(2)]).then(v => console.log(v.join()));",
+      "asyncWaitMs": 30,
+      "expect": { "logs": ["1,2"] },
+      "hints": ["Promise.all resolves to an array of results in input order.", "1,2", "1,2"],
+      "explanation": "Non-promise values like 1 are wrapped with Promise.resolve, yielding [1, 2].", "needsBrowser": false
+    },
+    {
+      "id": "br-05", "track": "browser", "scene": 4, "level": 2, "mode": "predict",
+      "title": "Promise.race",
+      "prompt": "20ms timer vs 5ms timer in Promise.race. Predict log.",
+      "starterCode": "Promise.race([new Promise(r => setTimeout(() => r('slow'), 20)), new Promise(r => setTimeout(() => r('fast'), 5))]).then(v => console.log(v));",
+      "asyncWaitMs": 60,
+      "expect": { "logs": ["fast"] },
+      "hints": ["Promise.race settles with whichever Promise settles first.", "5ms beats 20ms.", "fast"],
+      "explanation": "The 5ms Promise settles first with 'fast'.", "needsBrowser": false
+    },
+    {
+      "id": "br-06", "track": "browser", "scene": 4, "level": 2, "mode": "predict",
+      "title": "Promise.allSettled",
+      "prompt": "One Promise rejects, one fulfills. Predict statuses logged.",
+      "starterCode": "Promise.allSettled([Promise.reject(new Error('no')), 1]).then(r => console.log(r.map(x => x.status).join()));",
+      "asyncWaitMs": 30,
+      "expect": { "logs": ["rejected,fulfilled"] },
+      "hints": ["allSettled never rejects; each entry has status 'fulfilled' or 'rejected'.", "rejected,fulfilled", "rejected,fulfilled"],
+      "explanation": "allSettled waits for all inputs and returns { status } objects: rejected,fulfilled.", "needsBrowser": false
+    },
+    {
+      "id": "br-07", "track": "browser", "scene": 4, "level": 2, "mode": "predict",
+      "title": "try / catch Around await",
+      "prompt": "g() awaits a rejected Promise inside try/catch. Predict what logs.",
+      "starterCode": "async function g() { try { await Promise.reject(new Error('bad')); } catch (e) { return 'caught ' + e.message; } }\ng().then(v => console.log(v));",
+      "asyncWaitMs": 30,
+      "expect": { "logs": ["caught bad"] },
+      "hints": ["Rejected await jumps straight to catch(e).", "Returns 'caught bad'.", "caught bad"],
+      "explanation": "await converts Promise rejection into a throwable exception caught by try/catch.", "needsBrowser": false
+    },
+    {
+      "id": "br-08", "track": "browser", "scene": 3, "level": 2, "mode": "predict",
+      "title": "setInterval & clearInterval",
+      "prompt": "Interval increments n and clears itself at 3. Predict logs.",
+      "starterCode": "let n = 0; const id = setInterval(() => { n++; console.log(n); if (n === 3) clearInterval(id); }, 5);",
+      "asyncWaitMs": 80,
+      "expect": { "logs": ["1", "2", "3"] },
+      "hints": ["Fires for 1, 2, 3 then clears.", "Logs 1, 2, 3.", "1 2 3"],
+      "explanation": "setInterval ticks 3 times before clearInterval(id) stops it.", "needsBrowser": false
+    },
+    {
+      "id": "br-09", "track": "browser", "scene": 1, "level": 1, "mode": "predict",
+      "title": "URL Parsing Properties",
+      "prompt": "Predict protocol, hostname, port, pathname, search, hash, and origin of the URL.",
+      "starterCode": "const u = new URL('https://webtcinema.example:8080/shows/dune?genre=sci-fi&year=2021#imax');\nconsole.log(u.protocol, u.hostname, u.port, u.pathname, u.search, u.hash, u.origin);",
+      "expect": { "logs": ["https: webtcinema.example 8080 /shows/dune ?genre=sci-fi&year=2021 #imax https://webtcinema.example:8080"] },
+      "hints": ["protocol includes ':', search starts with '?', hash starts with '#'.", "origin combines protocol + hostname + port.", "https: webtcinema.example 8080 /shows/dune ?genre=sci-fi&year=2021 #imax https://webtcinema.example:8080"],
+      "explanation": "The URL API cleanly splits protocol, hostname, port, pathname, search, hash, and origin.", "needsBrowser": false
+    },
+    {
+      "id": "br-10", "track": "browser", "scene": 1, "level": 1, "mode": "predict",
+      "title": "URLSearchParams",
+      "prompt": "Predict p.get('b') and p.has('c') on '?a=1&b=2'.",
+      "starterCode": "const p = new URLSearchParams('?a=1&b=2'); console.log(p.get('b'), p.has('c'));",
+      "expect": { "logs": ["2 false"] },
+      "hints": ["get('b') returns '2'.", "has('c') is false.", "2 false"],
+      "explanation": "URLSearchParams.get returns string '2' and .has('c') returns false.", "needsBrowser": false
+    },
+    {
+      "id": "br-11", "track": "browser", "scene": 2, "level": 2, "mode": "predict",
+      "title": "localStorage String Coercion & JSON",
+      "prompt": "Predict all three localStorage logs (number coerced to string, JSON object, and clear).",
+      "starterCode": "localStorage.setItem('n', 5);\nconsole.log(typeof localStorage.getItem('n'), localStorage.getItem('nope'), localStorage.length);\nlocalStorage.setItem('user', JSON.stringify({ a: 1 }));\nconsole.log(JSON.parse(localStorage.getItem('user')).a);\nlocalStorage.clear();\nconsole.log(localStorage.length);",
+      "expect": { "logs": ["string null 1", "1", "0"] },
+      "hints": ["Web Storage coerces all values to strings; missing key returns null.", "JSON.parse restores { a: 1 }.", "string null 1, 1, 0"],
+      "explanation": "Web Storage stores strings only (~5 MB/origin, synchronous, readable by any script on the origin — never store secrets).", "needsBrowser": false
+    },
+    {
+      "id": "br-12", "track": "browser", "scene": 5, "level": 2, "mode": "predict",
+      "title": "fetch() 200 vs 404 (Does Not Reject on 404!)",
+      "prompt": "Fetch '/api/shows' (returns 3 items) then '/missing' (404). Predict logs.",
+      "starterCode": "fetch('/api/shows')\n  .then(r => r.json())\n  .then(d => { console.log(d.length); return fetch('/missing'); })\n  .then(r => console.log(r.ok, r.status));",
+      "fetchRoutes": { "/api/shows": { "status": 200, "ok": true, "body": ["Dune", "Up", "Jaws"] } },
+      "asyncWaitMs": 40,
+      "expect": { "logs": ["3", "false 404"] },
+      "hints": ["fetch() resolves even on HTTP 404 — only r.ok is false!", "Check r.ok before parsing.", "3 false 404"],
+      "explanation": "fetch() rejects only on network errors, not HTTP 404/500! Always check response.ok.", "needsBrowser": false
+    },
+    {
+      "id": "br-13", "track": "browser", "scene": 6, "level": 3, "mode": "predict",
+      "title": "this Binding: Method vs Detached vs call/bind",
+      "prompt": "Predict o.f(), g(), g.call({ n: 'x' }), and g.bind({ n: 'y' })().",
+      "starterCode": "const o = { n: 'o', f() { return this.n; } }; const g = o.f; console.log(o.f(), g(), g.call({ n: 'x' }), g.bind({ n: 'y' })());",
+      "expect": { "logs": ["o undefined x y"] },
+      "hints": ["Calling detached g() in sloppy mode sets this to global/window (window.n is undefined).", "call and bind set explicit this.", "o undefined x y"],
+      "explanation": "o.f() binds this to o; detached g() loses this (undefined); call/bind explicitly set this.", "needsBrowser": false
+    },
+    {
+      "id": "br-14", "track": "browser", "scene": 6, "level": 2, "mode": "predict",
+      "title": "Arrow Function Lexical this",
+      "prompt": "Method g() defines and calls an arrow function returning this.n. Predict log.",
+      "starterCode": "const o = { n: 'o', g() { return (() => this.n)(); } }; console.log(o.g());",
+      "expect": { "logs": ["o"] },
+      "hints": ["Arrow functions inherit this from the enclosing g() scope.", "o.g() has this === o.", "o"],
+      "explanation": "Arrow functions have no own this; they capture this lexically from g().", "needsBrowser": false
+    },
+    {
+      "id": "br-15", "track": "browser", "scene": 6, "level": 3, "mode": "predict",
+      "title": "Class Private #Field, Static & Left-to-Right Args",
+      "prompt": "Two instances created, then console.log(A.count, new A().s) runs. Predict log.",
+      "starterCode": "class A { #s = 1; static count = 0; constructor() { A.count++; } get s() { return this.#s; } }\nnew A(); new A(); console.log(A.count, new A().s);",
+      "expect": { "logs": ["2 1"] },
+      "hints": ["Arguments to console.log are evaluated left to right.", "A.count is read BEFORE the third new A() runs!", "2 1"],
+      "explanation": "A.count is 2 when read as the first argument, then new A().s evaluates to 1.", "needsBrowser": false
+    },
+    {
+      "id": "br-16", "track": "browser", "scene": 6, "level": 1, "mode": "predict",
+      "title": "Class Inheritance & super",
+      "prompt": "C extends B and calls super.hi() + 'C'. Predict new C().hi().",
+      "starterCode": "class B { hi() { return 'B'; } } class C extends B { hi() { return super.hi() + 'C'; } } console.log(new C().hi());",
+      "expect": { "logs": ["BC"] },
+      "hints": ["super.hi() returns 'B'.", "'B' + 'C' = ?", "BC"],
+      "explanation": "super.hi() calls parent B's method, returning 'BC'.", "needsBrowser": false
+    },
+    {
+      "id": "br-17", "track": "browser", "scene": 7, "level": 1, "mode": "predict",
+      "title": "RegExp test, match(/g), replace",
+      "prompt": "Predict /\\d+/.test('a12'), 'a1b22'.match(/\\d+/g).join(), 'x-y'.replace(/-/, '+').",
+      "starterCode": "console.log(/\\d+/.test('a12'), 'a1b22'.match(/\\d+/g).join(), 'x-y'.replace(/-/, '+'));",
+      "expect": { "logs": ["true 1,22 x+y"] },
+      "hints": ["\\d+ matches one or more digits; /g finds all matches.", "true 1,22 x+y", "true 1,22 x+y"],
+      "explanation": "\\d+ matches digits ('1', '22'), and replace(/-/, '+') turns 'x-y' into 'x+y'.", "needsBrowser": false
+    },
+    {
+      "id": "br-18", "track": "browser", "scene": 7, "level": 2, "mode": "predict",
+      "title": "RegExp Capture Groups ($3/$2/$1)",
+      "prompt": "Predict '2024-05-06'.replace(/(\\d+)-(\\d+)-(\\d+)/, '$3/$2/$1').",
+      "starterCode": "console.log('2024-05-06'.replace(/(\\d+)-(\\d+)-(\\d+)/, '$3/$2/$1'));",
+      "expect": { "logs": ["06/05/2024"] },
+      "hints": ["$1 = 2024, $2 = 05, $3 = 06.", "Reorders to DD/MM/YYYY.", "06/05/2024"],
+      "explanation": "Capture groups $3/$2/$1 reorder YYYY-MM-DD into 06/05/2024.", "needsBrowser": false
+    }
+  ],
+  "moduleSyntax": [
+    {
+      "id": "mod-1",
+      "prompt": "Assemble a named ES module import:",
+      "chips": ["import", "{", "a", "}", "from", "'./x.js'", ";"],
+      "answer": "import { a } from './x.js';"
+    },
+    {
+      "id": "mod-2",
+      "prompt": "Assemble a default ES module import:",
+      "chips": ["import", "b", "from", "'./x.js'", ";"],
+      "answer": "import b from './x.js';"
+    },
+    {
+      "id": "mod-3",
+      "prompt": "Assemble a namespace ES module import:",
+      "chips": ["import", "*", "as", "ns", "from", "'./x.js'", ";"],
+      "answer": "import * as ns from './x.js';"
+    },
+    {
+      "id": "mod-4",
+      "prompt": "Assemble a named constant export:",
+      "chips": ["export", "const", "a", "=", "1", ";"],
+      "answer": "export const a = 1;"
+    },
+    {
+      "id": "mod-5",
+      "prompt": "Assemble a dynamic import() expression:",
+      "chips": ["const", "m", "=", "await", "import('./x.js')", ";"],
+      "answer": "const m = await import('./x.js');"
+    }
+  ],
+  "moduleFacts": [
+    "ES modules are always in strict mode automatically.",
+    "Module scripts (<script type='module'>) are deferred by default and execute in order after HTML parsing.",
+    "Top-level declarations in a module have their own module scope (never attached to window).",
+    "Each module is evaluated only once even if imported in multiple files."
+  ],
+  "bomQuickCards": [
+    { "api": "window", "summary": "Global browser window object (innerWidth, innerHeight, setTimeout, alert, localStorage)." },
+    { "api": "location", "summary": "Current URL info (href, pathname, search, hash) and navigation (assign, replace, reload)." },
+    { "api": "history", "summary": "Session history stack (back(), forward(), go(n), pushState(), replaceState())." },
+    { "api": "navigator", "summary": "Browser & environment capabilities (userAgent, onLine, clipboard, language)." },
+    { "api": "screen", "summary": "Physical display dimensions (width, height, availWidth, availHeight)." }
+  ]
+}

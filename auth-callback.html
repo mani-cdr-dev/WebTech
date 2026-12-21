@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signing In — webTcinema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+<body>
+  <main class="container page-main" style="display:grid;place-items:center;min-height:80vh;">
+    <section class="card" style="max-width:480px;width:100%;text-align:center;">
+      <span class="badge-chip gold">TICKET BOOTH</span>
+      <h1 class="title-card" style="margin:0.65rem 0;font-size:2rem;">Completing Google Sign-In</h1>
+      <p id="callback-status" class="muted" style="margin:0 0 1rem;">Exchanging your session securely with Supabase...</p>
+      <a id="callback-fallback-link" href="./index.html" class="btn btn-primary" hidden>Return to Lobby</a>
+    </section>
+  </main>
+  <script type="module" src="./src/pages/auth-callback.js"></script>
+</body>
+</html>
