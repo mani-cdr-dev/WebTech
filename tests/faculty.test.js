@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { ADMIN_EMAIL, requireAdmin, requireFaculty, setDevMockSession } from '../src/auth/session.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ADMIN_EMAIL, clearDevMockSession, requireAdmin, requireFaculty, setDevMockSession } from '../src/auth/session.js';
 import { listAudit } from '../src/services/audit.js';
 import { createClass } from '../src/services/classes.js';
 import { buildCsvString, escapeSpreadsheetCell } from '../src/services/exportUtils.js';
@@ -194,6 +194,11 @@ describe('Mock Adapter Flows, Role Guards & Performance', () => {
     resetMockStoreSync();
     setServiceAdapter('mock');
     setDevMockSession({ email: ADMIN_EMAIL, name: 'Vasu', role: 'admin', verified: true });
+  });
+
+  afterEach(() => {
+    clearDevMockSession();
+    setServiceAdapter(null);
   });
 
   it('blocks student and none roles from faculty and admin operations', async () => {

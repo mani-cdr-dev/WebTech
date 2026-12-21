@@ -1,13 +1,20 @@
-import { getAdapterPreference } from '../auth/session.js';
+import { getAdapterPreference, setRuntimeAdapterOverride } from '../auth/session.js';
 import { mockAdapter } from './mock/adapter.js';
 import { supabaseAdapter } from './supabase/adapter.js';
 
 let overrideAdapter = null;
 
 export function setServiceAdapter(adapterOrName) {
-  if (adapterOrName === 'mock') overrideAdapter = mockAdapter;
-  else if (adapterOrName === 'supabase') overrideAdapter = supabaseAdapter;
-  else overrideAdapter = adapterOrName || null;
+  if (adapterOrName === 'mock') {
+    overrideAdapter = mockAdapter;
+    setRuntimeAdapterOverride('mock');
+  } else if (adapterOrName === 'supabase') {
+    overrideAdapter = supabaseAdapter;
+    setRuntimeAdapterOverride('supabase');
+  } else {
+    overrideAdapter = adapterOrName || null;
+    setRuntimeAdapterOverride(null);
+  }
 }
 
 export function getActiveAdapterName() {

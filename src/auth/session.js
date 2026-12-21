@@ -5,8 +5,14 @@ export const ADMIN_EMAIL = 'vasuch9959@rguktn.ac.in';
 const DEV_SESSION_KEY = 'webtcinema.devMockSession';
 
 let devMockSession = null;
+let runtimeAdapterOverride = null;
+
+export function setRuntimeAdapterOverride(mode) {
+  runtimeAdapterOverride = mode === 'mock' || mode === 'supabase' ? mode : null;
+}
 
 export function getAdapterPreference() {
+  if (runtimeAdapterOverride) return runtimeAdapterOverride;
   try {
     const override = typeof localStorage !== 'undefined' ? localStorage.getItem('webtcinema.adapter') : null;
     if (override === 'mock' || override === 'supabase') return override;
